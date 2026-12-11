@@ -151,12 +151,13 @@ export ELASTIC_USERNAME=elastic             # Elasticsearch / Kibana
 export INFLUX_USERNAME=meta_manager         # InfluxDB
 
 # 컴포넌트별 비밀번호 (같은 값을 써도 되고 각각 다르게 해도 된다)
-export DB_PASSWORD='rhksflwk1!'             # PostgreSQL meta_manager / hubsecurity_manager
-export VIRTUOSO_DBA_PASSWORD='rhksflwk1!'   # Virtuoso 관리 콘솔(dba)
-export VIRTUOSO_PASSWORD='rhksflwk1!'       # Virtuoso meta_manager (앱 접속)
-export NEO4J_PASSWORD='rhksflwk1!'          # Neo4j
-export ELASTIC_PASSWORD='rhksflwk1!'        # Elasticsearch / Kibana
-export INFLUX_PASSWORD='rhksflwk1!'         # InfluxDB
+# 기본값이 없으므로 반드시 직접 정해서 채운다. 예: openssl rand -base64 18
+export DB_PASSWORD=''                       # PostgreSQL meta_manager / hubsecurity_manager
+export VIRTUOSO_DBA_PASSWORD=''             # Virtuoso 관리 콘솔(dba)
+export VIRTUOSO_PASSWORD=''                 # Virtuoso meta_manager (앱 접속)
+export NEO4J_PASSWORD=''                    # Neo4j
+export ELASTIC_PASSWORD=''                  # Elasticsearch / Kibana
+export INFLUX_PASSWORD=''                   # InfluxDB
 
 # 앱 기동에 필요한 값 (7장·9장에서 발급받아 채운다)
 export SECURITY_SECRET_KEY=''
@@ -461,12 +462,13 @@ sudo -u postgres psql
 
 -- 인증 서버 DB 와 계정 생성
 create database hubsecurity encoding 'utf-8';
-create user hubsecurity_manager password 'rhksflwk1!';
+-- '<DB_PASSWORD>' 자리에 0-2 에서 정한 DB_PASSWORD 값을 넣는다
+create user hubsecurity_manager password '<DB_PASSWORD>';
 alter database hubsecurity owner to hubsecurity_manager;
 
 -- 메타데이터 DB 와 계정 생성
 create database dtmeta encoding 'utf-8';
-create user meta_manager password 'rhksflwk1!';
+create user meta_manager password '<DB_PASSWORD>';
 alter user meta_manager createdb;
 alter database dtmeta owner to meta_manager;
 
@@ -597,7 +599,7 @@ docker logs --tail 20 virtuoso
 # 3-2. Virtuoso 계정 생성
 #      여기서 만드는 meta_manager 계정이 Metadata API 의 접속 계정이다.
 #      계정명은 환경변수 VIRTUOSO_USERNAME, 비밀번호는 VIRTUOSO_PASSWORD 에 대응한다.
-#      기본값(meta_manager / rhksflwk1!)대로 만들면 환경변수를 넘기지 않아도 된다.
+#      비밀번호는 기본값이 없으므로 9장에서 환경변수로 반드시 넘긴다.
 #
 #      [방법 1] 아래 명령으로 만든다. 8890 을 열지 않아도 되고 브라우저도 필요 없다.
 #      [방법 2] 8890 이 열려 있으면 Conductor 화면에서 만들어도 된다 (아래 주석 참고).
@@ -643,7 +645,7 @@ vusr "SPARQL CLEAR GRAPH <http://test/g>;"
 #   1) dba / VIRTUOSO_DBA_PASSWORD 로 로그인
 #   2) System Admin - User Accounts - Create New Account
 #        Account name  : VIRTUOSO_USERNAME (기본값 meta_manager)
-#        Password      : VIRTUOSO_PASSWORD (기본값 rhksflwk1!)
+#        Password      : VIRTUOSO_PASSWORD (0-2 에서 정한 값)
 #        User type     : SQL/ODBC
 #        Primary role  : dba
 #   3) Account Roles 에 아래 4개 부여
@@ -663,7 +665,7 @@ vusr "SPARQL CLEAR GRAPH <http://test/g>;"
 #
 #      NEO4J_AUTH 의 계정/비밀번호가 Metadata API 접속 정보가 된다.
 #      각각 9장의 환경변수 NEO4J_USERNAME / NEO4J_PASSWORD 에 대응하며,
-#      기본값(neo4j / rhksflwk1!)대로 만들면 환경변수를 넘기지 않아도 된다.
+#      비밀번호는 기본값이 없으므로 9장에서 환경변수로 반드시 넘긴다.
 ########################################
 
 # 데이터/설정/플러그인 디렉터리 생성
@@ -704,7 +706,7 @@ docker logs --tail 20 neo4j
 ########################################
 # 4-2. Neo4j 접속 확인
 #      브라우저에서 http://$SERVER_HOST:7474/browser 접속 (예: http://203.0.113.10:7474/browser)
-#      0-2 의 NEO4J_USERNAME / NEO4J_PASSWORD (기본값 neo4j / rhksflwk1!) 로 로그인
+#      0-2 의 NEO4J_USERNAME / NEO4J_PASSWORD (0-2 에서 정한 값) 로 로그인
 ########################################
 
 # 접속할 주소 출력
@@ -923,7 +925,7 @@ docker logs --tail 20 influxdb2
 ########################################
 # 6-2. 접속 확인
 #      브라우저에서 http://$SERVER_HOST:8086 접속 (예: http://203.0.113.10:8086)
-#      0-2 의 INFLUX_USERNAME / INFLUX_PASSWORD (기본값 meta_manager / rhksflwk1!) 로 로그인
+#      0-2 의 INFLUX_USERNAME / INFLUX_PASSWORD (0-2 에서 정한 값) 로 로그인
 ########################################
 
 # 접속할 주소 출력
@@ -1020,6 +1022,7 @@ WEB_SERVER_URL=$WEB_SERVER_URL
 DB_HOST=172.25.0.1
 HUBSECURITY_USERNAME=$HUBSECURITY_USERNAME
 HUBSECURITY_PASSWORD=$DB_PASSWORD
+SESSION_SECRET=$(openssl rand -hex 32)
 EOF
 
 # 작성 결과 확인

@@ -14,8 +14,9 @@
  *   DB_PORT                PostgreSQL 포트          기본 5432
  *   HUBSECURITY_DBNAME     인증 DB 이름             기본 hubsecurity
  *   HUBSECURITY_USERNAME   인증 DB 계정             기본 hubsecurity_manager
- *   HUBSECURITY_PASSWORD   인증 DB 비밀번호         기본 rhksflwk1!
+ *   HUBSECURITY_PASSWORD   인증 DB 비밀번호         필수 (기본값 없음)
  *   WEB_SERVER_URL         웹 주소                  기본 http://localhost:8084
+ *   SESSION_SECRET         세션 쿠키 서명 키        미지정 시 기동마다 임의 생성
  *   MAIL_ACCOUNT_ID / MAIL_ACCOUNT_PWD / MAIL_SEND_URL   메일 발송용 (사용 시)
  */
 
@@ -51,7 +52,9 @@ module.exports = {
   dbPort: Number(pick(env.DB_PORT, base.dbPort, 5432)),
   dbName: pick(env.HUBSECURITY_DBNAME, base.dbName, 'hubsecurity'),
   dbUserId: pick(env.HUBSECURITY_USERNAME, base.dbUserId, 'hubsecurity_manager'),
-  dbUserPwd: pick(env.HUBSECURITY_PASSWORD, base.dbUserPwd, 'rhksflwk1!'),
+  dbUserPwd: pick(env.HUBSECURITY_PASSWORD, base.dbUserPwd, ''),
+
+  sessionSecret: pick(env.SESSION_SECRET, base.sessionSecret, ''),
 
   emailAccountId: pick(env.MAIL_ACCOUNT_ID, base.emailAccountId, ''),
   emailAccountPwd: pick(env.MAIL_ACCOUNT_PWD, base.emailAccountPwd, ''),
