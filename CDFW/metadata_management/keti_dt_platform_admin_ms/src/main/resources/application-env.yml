@@ -16,7 +16,7 @@ spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:5432/dtmeta
     username: ${DB_USERNAME:meta_manager}
-    password: ${DB_PASSWORD:rhksflwk1!}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 4
@@ -72,7 +72,7 @@ spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:172.25.0.1}:5432/dtmeta
     username: ${DB_USERNAME:meta_manager}
-    password: ${DB_PASSWORD:rhksflwk1!}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 4
@@ -120,7 +120,7 @@ spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:172.25.0.1}:5432/dtmeta
     username: ${DB_USERNAME:meta_manager}
-    password: ${DB_PASSWORD:rhksflwk1!}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 4

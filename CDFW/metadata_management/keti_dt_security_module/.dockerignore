@@ -4,3 +4,5 @@ logs
 *.log
 .git
 .gitignore
+# 키쌍은 이미지에 넣지 않는다 (기동 시 생성 또는 볼륨 마운트)
+keys/*.pem
