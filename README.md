@@ -96,6 +96,18 @@ Version 1.0 공개: 2024년 10월 31일
 ### License
 [LGPL v2.1](LICENSE_KR.md)를 참조
 
+### Security Considerations
+
+To ensure the secure deployment and operation of FeDiT,
+please follow these recommendations:
+
+- Do not commit API keys, access tokens, or credentials.
+- Store sensitive configuration separately from source code.
+- Restrict unauthorized access to internal services and ports.
+- Keep software dependencies up to date.
+- Apply the principle of least privilege when configuring
+  containers and service permissions.
+
 ### Acknowledgement
 The authors thank the following contributors and projects.
 
