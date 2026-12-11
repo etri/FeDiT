@@ -96,6 +96,8 @@ Version 1.0 공개: 2024년 10월 31일
 ### License
 [LGPL v2.1](LICENSE_KR.md)를 참조
 
+영문 라이선스 전문은 [LICENSE](LICENSE) 파일을 참고하세요. (English version: [LICENSE](LICENSE))
+
 ### Acknowledgement
 The authors thank the following contributors and projects.
 
