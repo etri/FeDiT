@@ -7,6 +7,7 @@ _FDTFW 프로젝트_ 는 디지털 트윈간 연합과 상호운용을 위한 �
 * `OSFW`: 다양한 디지털 트윈에서 제공하는 디지털 트윈 객체 정보와 시뮬레이션 등의 서비스를 재사용하고 연합하여 신규 디지털 트윈 응용 서비스를 설계/저작하고 쉽게 개발 및 운영할 수 있는 다양한 개발자 도구와 서비스 운영 기반을 제공
 
 ### Dependency
+각 모듈 내 문서를 참조
 
 ### How to Run Codes
 각 모듈 내 문서를 참조
@@ -99,4 +100,4 @@ Version 1.0 공개: 2024년 10월 31일
 ### Acknowledgement
 The authors thank the following contributors and projects.
 
-* This work was supported by Institute of Information & communications Technology Planning & Evaluation (IITP) grant funded by the Korea government(MSIT) (Development of an intelligent digital twin federation core technology) .
+* This work was supported by Institute of Information & communications Technology Planning & Evaluation (IITP) grant funded by the Korea government(MSIT) (Development of an intelligent digital twin federation core technology).
