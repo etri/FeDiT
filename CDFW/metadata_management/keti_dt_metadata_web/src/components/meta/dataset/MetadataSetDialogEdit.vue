@@ -81,7 +81,7 @@
 
 					<!-- 지형지물 코드 선택 시, 식별체계 코드를 사용자로부터 직접 문자열로 입력받도록 함 (25.07.31 keti 요구사항) -->
 					<el-form-item v-if="state.metadataSet.idSchmType === '3'" label="식별체계 - 코드" prop="idSchmCd" >
-						<el-input v-model="state.metadataSet.idSchmCd" placeholder="지형지물 코드를 입력하세요. 예) A001000012345678" />
+						<el-input v-model="state.metadataSet.idSchmCd" placeholder="지형지물 코드를 입력하세요. 예) A0013118" />
 						<!-- 2025-08-08 지형지물코드도 일련번호 생성. 중복확인 필요 없어짐. 
 						<el-button type="primary" plain class="ml15" @click="checkDuplicatedCode">중복 확인</el-button>
 						-->
