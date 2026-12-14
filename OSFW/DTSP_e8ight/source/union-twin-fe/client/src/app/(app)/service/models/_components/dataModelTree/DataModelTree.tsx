@@ -12,6 +12,7 @@ function DataModelTree() {
   const attributes = useDataModelStore((s) => s.modelAttribute);
   const setAttributes = useDataModelStore((s) => s.setModelAttribute);
   const editMode = useDataModelStore((s) => s.editMode);
+  const frozenAttributeIds = useDataModelStore((s) => s.frozenAttributeIds);
 
   const folderHandle = (value: boolean) => {
     setAttributes((prev) => {
@@ -80,6 +81,7 @@ function DataModelTree() {
             id={e.id}
             value={e.value}
             toggle={e.toggle}
+            frozen={frozenAttributeIds.includes(e.id)}
             open={() => open(modelSelected[1])}
             setAttributes={setAttributes}
             modelSelected={modelSelected}

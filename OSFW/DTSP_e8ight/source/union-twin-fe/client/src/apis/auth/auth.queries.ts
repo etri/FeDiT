@@ -12,7 +12,6 @@ export const authQueries = {
     queryOptions({
       queryKey: authKeys.me(),
       queryFn: getMe,
-      retry: false,
       staleTime: 5 * 60_000,
     }),
 };

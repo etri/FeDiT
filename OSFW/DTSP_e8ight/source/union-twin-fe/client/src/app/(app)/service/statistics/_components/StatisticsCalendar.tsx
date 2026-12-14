@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Calendar } from '@e8ight/ui/components/ui/calendar';
 import { useQuery } from '@tanstack/react-query';
+import { cn } from 'cn';
 import dayjs from 'dayjs';
 
 import { statisticsQueries } from '@/apis/statistics';
@@ -70,7 +71,12 @@ function StatisticsCalendar() {
         className="w-full rounded-lg border [--cell-size:--spacing(9)]"
       />
 
-      <div className="text-muted-foreground flex items-center gap-2 text-xs">
+      <div
+        className={cn(
+          'text-muted-foreground flex items-center gap-2 text-xs',
+          collectedDates === undefined && 'invisible',
+        )}
+      >
         <span className="bg-primary size-1.5 rounded-full" />
         {collectedDays.length} collected{' '}
         {collectedDays.length === 1 ? 'day' : 'days'} in{' '}

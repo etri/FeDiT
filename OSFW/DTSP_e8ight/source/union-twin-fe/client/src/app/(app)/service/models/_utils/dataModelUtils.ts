@@ -1,7 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
 
-import { toast } from '@e8ight/ui/components/ui/sonner';
-
 import type { DataModelAttribute as DataModelApiAttribute } from '@/apis/model';
 import type {
   DataModelAttribute,
@@ -130,20 +128,17 @@ export const AddAttributeOrMemberHandle = <
   setModelSelected?: Dispatch<SetStateAction<Array<string | undefined>>>,
 ) => {
   if (!newItem.id || newItem.id.trim() === '') {
-    toast.warning('Attribute ID is required');
-    return;
+    return 'Attribute ID is required';
   }
 
   const newState = structuredClone(state);
 
   if (!owner) {
     if (newState.some((e) => e.id === newItem.id)) {
-      toast.warning('Duplicate Attribute exist');
-      return;
+      return 'Duplicate Attribute exist';
     }
     if (['unitCode', 'observedAt'].includes(newItem.id)) {
-      toast.warning(`${newItem.id} must be a Child attribute`);
-      return;
+      return `${newItem.id} must be a Child attribute`;
     }
     newState.push(newItem);
   }
@@ -159,8 +154,7 @@ export const AddAttributeOrMemberHandle = <
     const children = (ownerValue[attributeType] ??= []);
 
     if (children.some((e) => e.id === newItem.id)) {
-      toast.warning(`Duplicate child attribute exist in ${owner}`);
-      return;
+      return `Duplicate child attribute exist in ${owner}`;
     }
     children.push(newItem);
     ownerObj.toggle = true;

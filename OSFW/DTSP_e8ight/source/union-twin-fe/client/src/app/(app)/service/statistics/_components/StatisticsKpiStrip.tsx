@@ -1,3 +1,5 @@
+import { useDeferredValue } from 'react';
+
 import { useSuspenseQueries } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import {
@@ -19,9 +21,11 @@ import {
   toRate,
   TREND_RANGE_DAYS,
 } from '@/app/(app)/service/statistics/_utils';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 function StatisticsKpiStrip() {
-  const date = useStatisticsStore((s) => s.currentDate);
+  const currentDate = useStatisticsStore((s) => s.currentDate);
+  const date = useDeferredValue(currentDate);
   const refetchInterval = liveRefetchInterval(date);
   const currentWeek = getRangeBefore(date, TREND_RANGE_DAYS);
   const { queryKey, queryFn } = statisticsQueries.dateRange(currentWeek);
@@ -52,7 +56,10 @@ function StatisticsKpiStrip() {
   const dayOverDay = totalEntities - previousDayTotal;
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+    <StaleRegion
+      stale={currentDate !== date}
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
+    >
       <StatisticsStatTile
         label="Total"
         value={totalEntities.toLocaleString()}
@@ -91,7 +98,7 @@ function StatisticsKpiStrip() {
         meta={peak ? dayjs(peak.date).format('MMM D, YYYY') : 'No data'}
         Icon={TrendingUp}
       />
-    </div>
+    </StaleRegion>
   );
 }
 

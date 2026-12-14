@@ -29,9 +29,7 @@ export function useCreateNoticeMutation() {
       invalidate();
       toast.success('게시글이 생성되었습니다');
     },
-    onError: () => {
-      toast.error('게시글 생성에 실패했습니다');
-    },
+    meta: { errorMessage: '게시글 생성에 실패했습니다' },
   });
 }
 
@@ -50,9 +48,7 @@ export function useUpdateNoticeMutation() {
       invalidate();
       toast.success('게시글이 수정되었습니다');
     },
-    onError: () => {
-      toast.error('게시글 수정에 실패했습니다');
-    },
+    meta: { errorMessage: '게시글 수정에 실패했습니다' },
   });
 }
 
@@ -65,9 +61,7 @@ export function useDeleteNoticeMutation() {
       invalidate();
       toast.success('게시글이 삭제되었습니다');
     },
-    onError: () => {
-      toast.error('게시글 삭제에 실패했습니다');
-    },
+    meta: { errorMessage: '게시글 삭제에 실패했습니다' },
   });
 }
 
@@ -80,9 +74,7 @@ export function usePublishNoticeMutation() {
       invalidate();
       toast.success('게시글 공개 상태가 변경되었습니다');
     },
-    onError: () => {
-      toast.error('공개 상태 변경에 실패했습니다');
-    },
+    meta: { errorMessage: '공개 상태 변경에 실패했습니다' },
   });
 }
 
@@ -95,8 +87,6 @@ export function usePinNoticeMutation() {
       invalidate();
       toast.success('고정 상태가 변경되었습니다');
     },
-    onError: () => {
-      toast.error('고정 상태 변경에 실패했습니다');
-    },
+    meta: { errorMessage: '고정 상태 변경에 실패했습니다' },
   });
 }

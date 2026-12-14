@@ -3,11 +3,7 @@
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-} from '@e8ight/ui/components/ui/alert';
+import { Alert, AlertDescription } from '@e8ight/ui/components/ui/alert';
 import { Badge } from '@e8ight/ui/components/ui/badge';
 import { Button } from '@e8ight/ui/components/ui/button';
 import { openConfirmDialog } from '@e8ight/ui/components/ui/confirm-dialog';
@@ -41,7 +37,6 @@ import {
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useIsMobile } from '@e8ight/ui/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
@@ -64,6 +59,8 @@ import {
   type AttributeFormValues,
 } from '@/app/(app)/service/attributes/_schemas/attribute.schema';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { PendingButton } from '@/components/ui/PendingButton';
 import { ATTRIBUTE_VALUE_TYPES } from '@/constants/dataModelValueTypes';
 
 import type { ApiError } from '@/types/error';
@@ -202,40 +199,34 @@ function AttributeForm({
     return 'Request failed : Please try again.';
   };
 
-  const doSubmit = handleSubmit(
-    async (data) => {
-      const payload = buildAttributePayload(data);
+  const doSubmit = handleSubmit(async (data) => {
+    const payload = buildAttributePayload(data);
 
-      try {
-        await postAttrMutation.mutateAsync(payload);
-        setErrorMessage('');
-        toast.success(`Attribute '${data.id}' has been registered.`);
-        reset(NEW_ATTR_DEFAULTS);
-        onCreated?.(data.id);
-      } catch (error) {
-        setErrorMessage(formatErrorMessage(error));
-        formRef.current?.scrollTo(0, 0);
-      }
-    },
-    () => toast.error('Please check the form fields.'),
-  );
+    try {
+      await postAttrMutation.mutateAsync(payload);
+      setErrorMessage('');
+      toast.success(`Attribute '${data.id}' has been registered.`);
+      reset(NEW_ATTR_DEFAULTS);
+      onCreated?.(data.id);
+    } catch (error) {
+      setErrorMessage(formatErrorMessage(error));
+      formRef.current?.scrollTo(0, 0);
+    }
+  });
 
-  const handleUpdate = handleSubmit(
-    async (data) => {
-      const payload = buildAttributePayload(data);
+  const handleUpdate = handleSubmit(async (data) => {
+    const payload = buildAttributePayload(data);
 
-      try {
-        await putAttrMutation.mutateAsync(payload);
-        setErrorMessage('');
-        toast.success(`Attribute '${data.id}' has been updated.`);
-        setIsEditMode(false);
-      } catch (error) {
-        setErrorMessage(formatErrorMessage(error));
-        formRef.current?.scrollTo(0, 0);
-      }
-    },
-    () => toast.error('Please check the form fields.'),
-  );
+    try {
+      await putAttrMutation.mutateAsync(payload);
+      setErrorMessage('');
+      toast.success(`Attribute '${data.id}' has been updated.`);
+      setIsEditMode(false);
+    } catch (error) {
+      setErrorMessage(formatErrorMessage(error));
+      formRef.current?.scrollTo(0, 0);
+    }
+  });
 
   const handleDelete = async () => {
     const currentId = getValues('id');
@@ -248,18 +239,12 @@ function AttributeForm({
       return;
     }
 
-    try {
-      await deleteAttrMutation.mutateAsync(currentId);
-      toast.success('Attribute deleted');
-      nav.push('/service/attributes');
-    } catch (error) {
-      toast.error(
-        axios.isAxiosError(error)
-          ? ((error.response?.data as ApiError | undefined)?.detail ??
-              'Delete failed')
-          : 'Delete failed',
-      );
-    }
+    deleteAttrMutation.mutate(currentId, {
+      onSuccess: () => {
+        toast.success('Attribute deleted');
+        nav.push('/service/attributes');
+      },
+    });
   };
 
   const handleCancel = () => {
@@ -279,15 +264,6 @@ function AttributeForm({
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
           <AlertDescription>{errorMessage}</AlertDescription>
-          <AlertAction>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => setErrorMessage('')}
-            >
-              ✕
-            </Button>
-          </AlertAction>
         </Alert>
       )}
       {isNew && (
@@ -360,9 +336,13 @@ function AttributeForm({
           >
             Cancel
           </Button>
-          <Button size="sm" disabled={isPending} onClick={() => doSubmit()}>
-            {isPending ? <Spinner className="size-4" /> : 'Create'}
-          </Button>
+          <PendingButton
+            size="sm"
+            pending={isPending}
+            onClick={() => doSubmit()}
+          >
+            Create
+          </PendingButton>
         </DialogFooter>
       </>
     );
@@ -394,7 +374,10 @@ function AttributeForm({
           <div className="h-full overflow-auto p-4">
             <FieldLabel>Using Data Model</FieldLabel>
             <ErrorBoundary fallback={<QueryErrorFallback />}>
-              <Suspense clientOnly fallback={<Spinner className="size-6" />}>
+              <Suspense
+                clientOnly
+                fallback={<DelayedSpinner className="size-6" />}
+              >
                 <UsingDataModelList attrId={attrId} />
               </Suspense>
             </ErrorBoundary>
@@ -405,9 +388,14 @@ function AttributeForm({
         <div className="flex shrink-0 justify-end gap-2 px-4 py-3">
           {!isEditMode && !isInUse && (
             <>
-              <Button variant="destructive" size="sm" onClick={handleDelete}>
+              <PendingButton
+                variant="destructive"
+                size="sm"
+                pending={deleteAttrMutation.isPending}
+                onClick={handleDelete}
+              >
                 Delete
-              </Button>
+              </PendingButton>
               <Button
                 variant="outline"
                 size="sm"
@@ -428,13 +416,13 @@ function AttributeForm({
               >
                 Cancel
               </Button>
-              <Button
+              <PendingButton
                 size="sm"
-                disabled={isPending}
+                pending={isPending}
                 onClick={() => handleUpdate()}
               >
                 Save
-              </Button>
+              </PendingButton>
             </>
           )}
         </div>

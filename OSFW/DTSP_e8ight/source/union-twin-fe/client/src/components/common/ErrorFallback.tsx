@@ -1,6 +1,7 @@
 'use client';
 
-import { Button } from '@e8ight/ui/components/ui/button';
+import { useTransition } from 'react';
+
 import {
   Empty,
   EmptyDescription,
@@ -9,14 +10,26 @@ import {
   EmptyTitle,
 } from '@e8ight/ui/components/ui/empty';
 import { AlertCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+
+import { PendingButton } from '@/components/ui/PendingButton';
 
 export function ErrorFallback({
-  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+  const [isRetrying, startTransition] = useTransition();
+
+  function handleRetry() {
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  }
+
   return (
     <div className="flex h-full w-full items-center justify-center p-8">
       <Empty className="max-w-md">
@@ -24,14 +37,19 @@ export function ErrorFallback({
           <EmptyMedia variant="icon">
             <AlertCircle className="text-destructive size-6" />
           </EmptyMedia>
-          <EmptyTitle>문제가 발생했습니다</EmptyTitle>
+          <EmptyTitle>화면을 표시하지 못했습니다</EmptyTitle>
           <EmptyDescription>
-            {error.message || '예기치 못한 오류가 발생했어요.'}
+            일시적인 문제일 수 있습니다. 다시 시도해 주세요. 계속 실패하면
+            페이지를 새로고침해 주세요.
           </EmptyDescription>
         </EmptyHeader>
-        <Button variant="outline" onClick={reset}>
+        <PendingButton
+          variant="outline"
+          pending={isRetrying}
+          onClick={handleRetry}
+        >
           다시 시도
-        </Button>
+        </PendingButton>
       </Empty>
     </div>
   );

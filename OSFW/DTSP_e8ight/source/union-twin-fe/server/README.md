@@ -17,7 +17,7 @@ Union Twin 애플리케이션의 NestJS REST API 백엔드.
 | ------------- | ----------------------------------- |
 | 프레임워크    | NestJS 11                           |
 | DB            | PostgreSQL + TypeORM                |
-| 인증          | Passport JWT (access + refresh)     |
+| 인증          | DB 세션 토큰 (불투명, SHA-256 저장) |
 | 검증          | class-validator / class-transformer |
 | 문서          | @nestjs/swagger                     |
 | 비밀번호 해시 | bcrypt                              |
@@ -41,9 +41,6 @@ DB_PORT=5432
 DB_USERNAME=postgres
 DB_PASSWORD=postgres
 DB_DATABASE=union_twin
-
-# JWT — `openssl rand -base64 48`로 생성
-JWT_SECRET=your-jwt-secret
 
 # CORS 허용 origin (쉼표 구분)
 CORS_ORIGIN=http://localhost:3000
@@ -100,15 +97,13 @@ src/
 ├── data-source.ts        # TypeORM CLI용 DataSource (migration:generate/run)
 ├── database-baseline.ts  # 구 DB 자동 베이스라인
 ├── migrations/           # 스키마 마이그레이션 (단일 진실)
-├── auth/                 # JWT 인증, 토큰 회전, 회원가입/로그인
+├── auth/                 # 세션 발급과 검증, 회원가입/로그인
 ├── users/                # 유저 CRUD (ADMIN)
-├── roles/                # 역할 관리 (ADMIN)
-├── boards/               # 게시판 엔티티만 (모듈도 컨트롤러도 없음)
 ├── notices/              # 공지 CRUD, 발행/고정
 ├── organizations/        # 조직 목록
 └── common/
     ├── decorators/       # @Public, @Roles, @CurrentUser
-    ├── guards/           # JwtAuthGuard, RolesGuard (전역)
+    ├── guards/           # SessionAuthGuard, RolesGuard (전역), IdentityThrottlerGuard (라우트별)
     ├── filters/          # HttpExceptionFilter (전역)
     ├── interceptors/     # LoggingInterceptor (전역, 요청 로깅 + x-request-id)
     ├── constants/        # Role enum, PG 에러 코드 등
@@ -119,79 +114,62 @@ src/
 
 ## 인증 / 인가
 
-모든 라우트는 기본적으로 전역 `JwtAuthGuard` + `RolesGuard`로 보호된다.
+모든 라우트는 기본적으로 전역 `SessionAuthGuard` + `RolesGuard`로 보호된다.
 
-- `@Public()` — 두 가드를 모두 우회 (register, login, refresh, 공지 공개 조회 등)
+- `@Public()` — 두 가드를 모두 우회 (register, login, 공지 공개 조회)
 - `@Roles('ADMIN')` — `req.user.role === 'ADMIN'` 추가 검사
 
-> **권한(permission) 시스템은 없다.** 인가는 **역할 이름**으로만 판단한다. 역할은 3개가
-> 시드되지만, 컨트롤러에서 실제로 요구하는 역할은 `ADMIN` 뿐이다.
+> **권한(permission) 시스템은 없다.** 인가는 `users.role` 컬럼 값(`ADMIN` | `VIEWER`)으로만
+> 판단한다. 역할 테이블은 없고, 새 유저는 `VIEWER`로 만들어진다. 컨트롤러가 요구하는 역할은 `ADMIN` 뿐이다.
 
-### 토큰 사양
+### 세션
 
-- **알고리즘(access):** HS256, `JWT_SECRET`으로 서명
-- **Access:** `15m` (`auth.module.ts`의 `signOptions`)
-- **Refresh:** `7d` (`auth.service.ts`). 서명 없는 불투명 랜덤 문자열(`randomBytes(48)`)이라 payload가 없다.
-- **Access payload:** `{ sub: userId, email, role, pwd_iat }` — `pwd_iat`는 비밀번호 변경 시각으로,
-  비밀번호 변경 이후 발급된 기존 토큰을 무효화하는 데 쓴다.
-- **저장:** 리프레시 토큰은 `refresh_tokens`에 **SHA-256 해시로만** 저장한다. 원본은 DB에
-  닿지 않으므로 스냅샷이 유출돼도 재사용 불가.
-- **회전(rotation):** `/refresh` 성공 시마다 제시된 토큰을 폐기하고 새 토큰을 발급한다.
-- **비활성 유저:** `user.isActive === false`면 `/refresh` 거부.
-- **로그아웃 / 비밀번호 변경:** 해당 유저의 활성 리프레시 토큰을 **전부** 폐기한다.
-
-### 다중 기기 / 다중 로그인
-
-`login()`은 **기존 세션을 폐기하지 않는다** — 로그인할 때마다 새 리프레시 토큰을 추가만 한다.
-따라서 같은 계정(예: 공용 관리자 계정)으로 **여러 사람이 여러 기기에서 동시에 로그인**할 수
-있다.
+- **토큰:** 로그인과 회원가입이 `randomBytes(48)`로 만든 불투명 토큰을 돌려준다. payload도 서명도 없다.
+- **저장:** `sessions` 테이블에 **SHA-256 해시로만** 저장한다. DB가 유출돼도 해시로는 로그인할 수 없다.
+- **검증:** 요청마다 `SessionAuthGuard`가 해시로 세션을 찾고, 만료됐거나 유저가 비활성이면 401을 준다.
+  역할은 이때 DB에서 읽으므로 권한 변경이 다음 요청부터 반영된다.
+- **만료:** 7일. 활동이 있으면 하루에 한 번 7일 뒤로 다시 늘린다.
+- **로그아웃 / 비밀번호 변경 / 탈퇴 요청:** 해당 유저의 세션을 **전부** 지운다.
+- **다중 로그인:** 로그인할 때마다 세션이 하나 더 생긴다. 같은 계정으로 여러 기기에서 동시에 쓸 수 있다.
 
 ### 요청 속도 제한(throttle)
 
-전역 `ThrottlerGuard`(`app.module.ts`)가 60초당 120회로 막고, 인증 계열 라우트는
-`@Throttle`로 더 좁게 잡는다.
+전역 제한은 없다. 무차별 대입을 막을 라우트에만 `IdentityThrottlerGuard`를 붙인다. 기본 한도는
+60초당 10회(`app.module.ts`)이고, 다른 한도는 `@Throttle`로 덮어쓴다.
 
 | 라우트                              | 한도          |
 | ----------------------------------- | ------------- |
 | `POST /api/auth/register`           | 1시간당 10회  |
 | `POST /api/auth/login`              | 60초당 10회   |
-| `POST /api/auth/refresh`            | 60초당 30회   |
 | `POST /api/auth/me/password`        | 60초당 10회   |
 | `POST /api/auth/me/deletion-request`| 60초당 10회   |
 
-> **버킷은 사용자별이 아니다.** 트래커는 IP이고, 프런트(Next.js BFF)가 모든 백엔드 요청을
-> `fetch`로 중계하면서 `X-Forwarded-For`를 붙이지 않는다. `main.ts`가
-> `trust proxy: 'uniquelocal'`을 켜 두었어도 전달된 헤더가 없으므로 백엔드가 보는 IP는
-> **BFF 컨테이너 하나**다. 즉 위 한도는 전체 사용자가 공유한다. 사용자 단위로 조이려면
-> BFF가 원 IP를 전달하게 하거나, 트래커를 email/유저 기준으로 바꿔야 한다.
+트래커는 로그인한 요청이면 유저 id, 아니면 IP다. Next.js BFF가 로그인과 회원가입 요청에
+`X-Forwarded-For`를 붙이고 `main.ts`가 사설망 프록시만 신뢰(`trust proxy: 'uniquelocal'`)하므로,
+IP 버킷은 BFF가 아니라 실제 클라이언트 IP 기준이다.
 
 ---
 
 ## API 레퍼런스
 
-모든 경로에 `/api` prefix가 붙는다. 보호된 엔드포인트는 `Authorization: Bearer <accessToken>` 필요.
+모든 경로에 `/api` prefix가 붙는다. 보호된 엔드포인트는 `Authorization: Bearer <sessionToken>` 필요.
 
 ### 인증 — `/api/auth`
 
 | Method | Path           | Auth   | 설명                                    |
 | ------ | -------------- | ------ | --------------------------------------- |
 | POST   | `/register`            | Public | 회원가입 (VIEWER 역할로 생성)           |
-| POST   | `/login`               | Public | 로그인, access + refresh 토큰 반환      |
-| POST   | `/refresh`             | Public | 리프레시 토큰으로 토큰 재발급 (회전)    |
-| POST   | `/logout`              | JWT    | 해당 유저의 모든 리프레시 토큰 폐기     |
-| GET    | `/me`                  | JWT    | 내 프로필 조회                          |
-| PATCH  | `/me`                  | JWT    | 내 프로필 수정                          |
-| POST   | `/me/password`         | JWT    | 비밀번호 변경 (모든 리프레시 토큰 폐기) |
-| POST   | `/me/deletion-request` | JWT    | 회원탈퇴 요청 — 비밀번호 확인 후 계정 비활성화 + `deletionRequestedAt` 기록 + 모든 리프레시 토큰 폐기. ADMIN 역할은 403. |
+| POST   | `/login`               | Public | 로그인, 세션 토큰 반환                  |
+| POST   | `/logout`              | 세션   | 해당 유저의 모든 세션 삭제              |
+| GET    | `/me`                  | 세션   | 내 프로필 조회                          |
+| PATCH  | `/me`                  | 세션   | 내 프로필 수정                          |
+| POST   | `/me/password`         | 세션   | 비밀번호 변경 (모든 세션 삭제). 현재 비밀번호가 틀리면 400 |
+| POST   | `/me/deletion-request` | 세션   | 회원탈퇴 요청. 비밀번호 확인 후 계정 비활성화, `deletionRequestedAt` 기록, 모든 세션 삭제. ADMIN 역할은 403. |
 
-**login / refresh 응답** (래퍼 없이 그대로 반환)
+**register / login 응답** (래퍼 없이 그대로 반환)
 
 ```json
-{
-  "accessToken": "eyJ...",
-  "refreshToken": "3hF9...",
-  "user": { "id": "...", "email": "...", "name": "...", "role": "ADMIN" }
-}
+{ "sessionToken": "3hF9..." }
 ```
 
 ### 유저 — `/api/users`
@@ -207,15 +185,6 @@ src/
 | DELETE | `/:id/permanent` | 완전 삭제 (하드). 탈퇴 요청 승인에도 사용. 자기 자신은 403 |
 
 페이지네이션 쿼리(모두 선택): `page`(기본 1), `size`(기본 10, 최대 100), `sortBy`, `sortOrder`(`ASC`|`DESC`), `search`, `pendingDeletion`(`true`면 탈퇴 요청 대기 유저만)
-
-### 역할 — `/api/roles`
-
-**ADMIN** 역할 필요. 역할은 시드로만 만들어지므로 읽기 하나뿐이다 — 생성/수정/삭제
-엔드포인트도, 권한 엔드포인트도 없다.
-
-| Method | Path | 설명      |
-| ------ | ---- | --------- |
-| GET    | `/`  | 전체 목록 |
 
 ### 공지 — `/api/notices`
 
@@ -238,9 +207,6 @@ src/
 공지 응답의 `author`는 `id`, `name`, `email` 세 컬럼만 담는다. 조인이
 `addSelect(['author.id', 'author.name', 'author.email'])`로 고정돼 있어 나머지 유저
 필드는 공개 응답으로 나가지 않는다.
-
-게시판(`boards`)은 엔티티만 있고 컨트롤러가 없다 — 공지가 붙을 기본 `공지사항`
-게시판을 시드가 만들 뿐, HTTP로 노출되는 게시판 CRUD는 없다.
 
 **목록 쿼리 파라미터**
 
@@ -271,7 +237,7 @@ src/
 
 - **목록:** `{ "data": [ ... ], "meta": { "page", "size", "total", "totalPages" } }`
 - **단건:** 객체를 그대로 반환
-- **login / refresh:** `{ accessToken, refreshToken, user }`
+- **register / login:** `{ sessionToken }`
 
 **에러** — `HttpExceptionFilter`가 전역으로 아래 형태로 통일한다.
 
@@ -299,7 +265,6 @@ src/
 
 | 시드                | 생성 내용                                                                               |
 | ------------------- | --------------------------------------------------------------------------------------- |
-| `RolesSeed`         | 역할 3개: ADMIN, EDITOR, VIEWER                                                         |
 | `OrganizationsSeed` | 이에이트(E8), 한국전자통신연구원, 한국과학기술원                                        |
 | `AdminSeed`         | 관리자 `admin@e8ight.co.kr` (ADMIN). 비밀번호는 `ADMIN_SEED_PASSWORD`, 미설정 시 건너뜀 |
 | `NoticesService`    | 기본 `공지사항`(NOTICE) 게시판이 없으면 생성                                            |

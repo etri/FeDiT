@@ -6,24 +6,26 @@ import {
   HttpStatus,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 import { Throttle, seconds } from '@nestjs/throttler';
 
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
-import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RequestAccountDeletionDto } from './dto/request-account-deletion.dto';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { IdentityThrottlerGuard } from '../common/guards/identity-throttler.guard';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @UseGuards(IdentityThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: seconds(3600) } })
   @Post('register')
   register(@Body() dto: RegisterDto) {
@@ -31,19 +33,11 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { limit: 10, ttl: seconds(60) } })
+  @UseGuards(IdentityThrottlerGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
-  }
-
-  @Public()
-  @Throttle({ default: { limit: 30, ttl: seconds(60) } })
-  @Post('refresh')
-  @HttpCode(HttpStatus.OK)
-  refresh(@Body() dto: RefreshTokenDto) {
-    return this.authService.refresh(dto.refreshToken);
   }
 
   @Post('logout')
@@ -63,7 +57,7 @@ export class AuthController {
   }
 
   @Post('me/password')
-  @Throttle({ default: { limit: 10, ttl: seconds(60) } })
+  @UseGuards(IdentityThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   changePassword(
     @CurrentUser('id') userId: string,
@@ -73,7 +67,7 @@ export class AuthController {
   }
 
   @Post('me/deletion-request')
-  @Throttle({ default: { limit: 10, ttl: seconds(60) } })
+  @UseGuards(IdentityThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   requestAccountDeletion(
     @CurrentUser('id') userId: string,

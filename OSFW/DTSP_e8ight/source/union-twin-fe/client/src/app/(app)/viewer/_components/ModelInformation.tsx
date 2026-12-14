@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 
 import { ndxproQueries } from '@/apis/ndxpro';
+import { RegionError } from '@/components/common/RegionError';
 
 interface ModelInformationProps {
   is3DModelLoaded: boolean;
@@ -58,7 +59,11 @@ export function ModelInformation({
 }: ModelInformationProps) {
   const mappedEntityId = fdtTourEntityIdMap[tourId] || fdtTourEntityIdMap['03'];
 
-  const { data: fdtTour } = useQuery(
+  const {
+    data: fdtTour,
+    error,
+    refetch,
+  } = useQuery(
     ndxproQueries.fdtTour({
       federatedDigitalObjectId: mappedEntityId,
       secretKey: '4d8cf9f0-0654-4bc1-bb34-edd6539d1efa',
@@ -85,12 +90,26 @@ export function ModelInformation({
     ? meanBy(trafficData.value, (item) => item.tfvl).toFixed(2)
     : 'No data';
 
+  const isLoaded = is3DModelLoaded && fdtTour !== undefined;
+
+  if (error && fdtTour === undefined) {
+    return (
+      <Card className="flex-1">
+        <RegionError
+          error={error}
+          onRetry={() => refetch()}
+          title="지역 정보를 불러오지 못했습니다"
+        />
+      </Card>
+    );
+  }
+
   return (
     <Card className="flex-1">
       <CardHeader>
-        {is3DModelLoaded ? (
+        {isLoaded ? (
           <CardTitle className="text-foreground text-lg font-bold">
-            {fdtTour ? fdtTour.measure_position_name : ''}
+            {fdtTour.measure_position_name}
           </CardTitle>
         ) : (
           <Skeleton className="h-9 w-60" />
@@ -99,7 +118,7 @@ export function ModelInformation({
 
       <CardContent className="flex flex-1 flex-col">
         <div className="bg-muted flex flex-1 flex-col gap-2 overflow-y-auto rounded-md p-4">
-          {is3DModelLoaded ? (
+          {isLoaded ? (
             <p className="text-foreground shrink-0 py-1 text-center text-sm font-bold tracking-[.03em]">
               📍 지역 정보 반경 (5km)
             </p>
@@ -115,7 +134,7 @@ export function ModelInformation({
               value="air-quality"
               icon="💨"
               title="공기질"
-              isLoaded={is3DModelLoaded}
+              isLoaded={isLoaded}
               observedAt={airQualityData?.observedAt}
             >
               <DataDisplay
@@ -136,7 +155,7 @@ export function ModelInformation({
               value="weather"
               icon="🌤️"
               title="날씨"
-              isLoaded={is3DModelLoaded}
+              isLoaded={isLoaded}
               observedAt={weatherData?.observedAt}
             >
               <DataDisplay
@@ -168,7 +187,7 @@ export function ModelInformation({
               value="traffic"
               icon="🚦"
               title="교통"
-              isLoaded={is3DModelLoaded}
+              isLoaded={isLoaded}
               observedAt={trafficData?.observedAt}
             >
               <DataDisplay
@@ -183,7 +202,7 @@ export function ModelInformation({
               value="parking"
               icon="🅿️"
               title="인근 주차장"
-              isLoaded={is3DModelLoaded}
+              isLoaded={isLoaded}
               observedAt={parkingData?.observedAt}
             >
               <DataDisplay
@@ -198,7 +217,7 @@ export function ModelInformation({
               value="notice"
               icon="📢"
               title="공지"
-              isLoaded={is3DModelLoaded}
+              isLoaded={isLoaded}
             >
               <DataDisplay
                 label="공지"

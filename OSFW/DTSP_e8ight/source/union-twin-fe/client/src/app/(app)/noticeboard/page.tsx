@@ -20,8 +20,6 @@ export const metadata: Metadata = {
   description: '최신 소식과 업데이트를 한 눈에 확인하세요.',
 };
 
-export const revalidate = 60;
-
 const DEFAULT_LIST_PARAMS: NoticeListParams = {
   page: NOTICE_LIST_DEFAULTS.page,
   size: NOTICE_LIST_DEFAULTS.size,

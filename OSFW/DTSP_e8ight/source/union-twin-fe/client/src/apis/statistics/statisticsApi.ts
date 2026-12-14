@@ -1,4 +1,4 @@
-import { ndxproClient } from '@/apis/client';
+import { bffClient } from '@/apis/client';
 import { NDXPRO_API } from '@/apis/config';
 
 export interface DateRangeParams {
@@ -76,7 +76,7 @@ export interface FailEntityRecord {
 export const getStatisticsByDateWithRange = async (
   param: DateRangeParams | undefined,
 ): Promise<DateRangeResponse> => {
-  const { data } = await ndxproClient.get(
+  const { data } = await bffClient.get(
     `${NDXPRO_API}/broker/statistics/date-range`,
     {
       params: param,
@@ -88,14 +88,14 @@ export const getStatisticsByDateWithRange = async (
 export const getStatisticsTotal = async (
   param: EntityStatisticsParams,
 ): Promise<EntityStatisticsResponse> => {
-  const { data } = await ndxproClient.get(`${NDXPRO_API}/broker/statistics`, {
+  const { data } = await bffClient.get(`${NDXPRO_API}/broker/statistics`, {
     params: param,
   });
   return data;
 };
 
 export const getModelStatisticsList = async (param?: DateParams) => {
-  const { data } = await ndxproClient.get(
+  const { data } = await bffClient.get(
     `${NDXPRO_API}/broker/statistics/model-type`,
     {
       params: param,
@@ -105,7 +105,7 @@ export const getModelStatisticsList = async (param?: DateParams) => {
 };
 
 export const getSourceStatisticsList = async (param?: DateParams) => {
-  const { data } = await ndxproClient.get(
+  const { data } = await bffClient.get(
     `${NDXPRO_API}/broker/statistics/provider`,
     {
       params: param,
@@ -117,7 +117,7 @@ export const getSourceStatisticsList = async (param?: DateParams) => {
 export const getCollectionDateList = async (
   param: MonthParams,
 ): Promise<string[]> => {
-  const { data } = await ndxproClient.get<string[] | null>(
+  const { data } = await bffClient.get<string[] | null>(
     `${NDXPRO_API}/broker/statistics/list/date`,
     {
       params: param,
@@ -129,7 +129,7 @@ export const getCollectionDateList = async (
 export const getFailStatisticsList = async (
   param: FailParams,
 ): Promise<FailEntityPage> => {
-  const { data, headers } = await ndxproClient.get<FailEntityRecord[] | null>(
+  const { data, headers } = await bffClient.get<FailEntityRecord[] | null>(
     `${NDXPRO_API}/broker/statistics/fail`,
     {
       params: { ...param, options: 'count' },

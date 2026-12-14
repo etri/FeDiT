@@ -3,6 +3,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import {
   getAllModelWithPage,
   getModel,
+  getModelVersions,
   getUnitCode,
   getUnitCodeGroup,
 } from '@/apis/model/modelApi';
@@ -20,20 +21,31 @@ export const modelKeys = {
     word?: string | undefined;
     isReady?: boolean | undefined;
   }) => [...modelKeys.infiniteLists(), payload] as const,
-  detail: (modelId: string) => [...modelKeys.all, 'detail', modelId] as const,
+  detail: (modelId: string, version?: string) =>
+    version
+      ? ([...modelKeys.all, 'detail', modelId, version] as const)
+      : ([...modelKeys.all, 'detail', modelId] as const),
+  versions: (modelId: string) =>
+    [...modelKeys.all, 'versions', modelId] as const,
   unitCodeGroups: () => [...modelKeys.all, 'unit-code-groups'] as const,
   unitCodes: (group: string) =>
     [...modelKeys.all, 'unit-codes', group] as const,
 } as const;
 
 export const modelQueries = {
-  detail: (dataModelId: string | undefined) =>
+  detail: (dataModelId: string | undefined, version?: string) =>
     queryOptions({
-      queryKey: modelKeys.detail(dataModelId ?? ''),
-      queryFn: () => getModel({ dataModelId }),
+      queryKey: modelKeys.detail(dataModelId ?? '', version),
+      queryFn: () => getModel({ dataModelId, version }),
       enabled: Boolean(dataModelId),
       staleTime: 5 * 60_000,
       gcTime: 15 * 60_000,
+    }),
+
+  versions: (dataModelId: string) =>
+    queryOptions({
+      queryKey: modelKeys.versions(dataModelId),
+      queryFn: () => getModelVersions(dataModelId),
     }),
 
   list: (payload: PaginationParams) =>

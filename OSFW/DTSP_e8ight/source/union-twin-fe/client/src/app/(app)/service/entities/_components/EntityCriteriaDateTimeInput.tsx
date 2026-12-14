@@ -1,4 +1,6 @@
-import { Field, FieldLabel } from '@e8ight/ui/components/ui/field';
+import { useState } from 'react';
+
+import { Field, FieldError, FieldLabel } from '@e8ight/ui/components/ui/field';
 import { Input } from '@e8ight/ui/components/ui/input';
 import {
   Select,
@@ -7,7 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
-import { toast } from '@e8ight/ui/components/ui/sonner';
 
 import EntityDateTimePicker from '@/app/(app)/service/entities/_components/EntityDateTimePicker';
 import InequlityInput from '@/app/(app)/service/entities/_components/searchForm/InequlityInput';
@@ -63,6 +64,13 @@ function EntityCriteriaDateTimeInput({
   observedTimeInfo,
   onChange,
 }: IProps) {
+  const [periodError, setPeriodError] = useState<{
+    message: string;
+    period: string;
+  }>();
+  const period = `${observedTimeInfo.startTime}~${observedTimeInfo.endTime}`;
+  const periodErrorMessage =
+    periodError?.period === period ? periodError.message : undefined;
   const dataList: SelectOption[] = searchCriteriaInfoList
     .filter((attribute) => timePropertyList.includes(attribute.criteria))
     .map((attribute) => {
@@ -83,13 +91,14 @@ function EntityCriteriaDateTimeInput({
         key === 'endTime' ? nextValue : oppositeValue,
       );
 
+      setPeriodError(undefined);
       onChange({
         ...observedTimeInfo,
         [key]: nextValue,
         timerel,
       });
     } catch (error) {
-      toast.error((error as Error).message);
+      setPeriodError({ message: (error as Error).message, period });
     }
   };
 
@@ -181,7 +190,7 @@ function EntityCriteriaDateTimeInput({
           />
         )}
       </Field>
-      <Field className="col-span-2 gap-1.5">
+      <Field data-invalid={!!periodErrorMessage} className="col-span-2 gap-1.5">
         <FieldLabel className="text-muted-foreground font-bold tracking-[0.07em] uppercase">
           Period
         </FieldLabel>
@@ -204,6 +213,7 @@ function EntityCriteriaDateTimeInput({
             placeholder="End date and time"
           />
         </div>
+        <FieldError>{periodErrorMessage}</FieldError>
       </Field>
     </div>
   );

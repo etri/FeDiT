@@ -1,11 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import {
-  ACCESS_TOKEN_MAX_AGE,
-  COOKIE_OPTIONS,
-  REFRESH_TOKEN_MAX_AGE,
-  refreshAccessToken,
-} from '@/lib/auth-cookies';
+import { isSessionValid } from '@/lib/auth-cookies';
 
 import type { NextRequest } from 'next/server';
 
@@ -43,37 +38,19 @@ export async function middleware(request: NextRequest) {
     return guardApiRequest(request);
   }
 
-  const accessToken = request.cookies.get('accessToken')?.value;
-  const refreshToken = request.cookies.get('refreshToken')?.value;
+  const sessionToken = request.cookies.get('session')?.value;
   const onAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
 
-  if (accessToken && onAuthRoute) {
-    return NextResponse.redirect(new URL('/', request.url));
+  if (sessionToken && onAuthRoute) {
+    if (await isSessionValid(sessionToken)) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    const response = NextResponse.next();
+    response.cookies.delete('session');
+    return response;
   }
 
-  if (!accessToken && refreshToken && !onAuthRoute) {
-    const refreshed = await refreshAccessToken(refreshToken);
-    if (refreshed.status === 'ok') {
-      request.cookies.set('accessToken', refreshed.accessToken);
-      request.cookies.set('refreshToken', refreshed.refreshToken);
-      const response = NextResponse.next({ request });
-      response.cookies.set('accessToken', refreshed.accessToken, {
-        ...COOKIE_OPTIONS,
-        maxAge: ACCESS_TOKEN_MAX_AGE,
-      });
-      response.cookies.set('refreshToken', refreshed.refreshToken, {
-        ...COOKIE_OPTIONS,
-        maxAge: REFRESH_TOKEN_MAX_AGE,
-      });
-      return response;
-    }
-    if (refreshed.status === 'unavailable') {
-      return NextResponse.next();
-    }
-    return NextResponse.redirect(new URL('/signin', request.url));
-  }
-
-  if (!accessToken && !onAuthRoute) {
+  if (!sessionToken && !onAuthRoute) {
     return NextResponse.redirect(new URL('/signin', request.url));
   }
 

@@ -1,3 +1,5 @@
+import { useDeferredValue } from 'react';
+
 import {
   Card,
   CardContent,
@@ -29,6 +31,7 @@ import {
   TREND_RANGE_DAYS,
 } from '@/app/(app)/service/statistics/_utils';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 function CompositionRow({
   colorClassName,
@@ -58,8 +61,11 @@ function CompositionRow({
 }
 
 function StatisticsDetail() {
-  const date = useStatisticsStore((s) => s.currentDate);
-  const selectedItem = useStatisticsStore(useShallow((s) => s.selectedItems));
+  const currentDate = useStatisticsStore((s) => s.currentDate);
+  const currentItem = useStatisticsStore(useShallow((s) => s.selectedItems));
+  const date = useDeferredValue(currentDate);
+  const selectedItem = useDeferredValue(currentItem);
+  const stale = currentDate !== date || currentItem !== selectedItem;
 
   const refetchInterval = liveRefetchInterval(date);
   const currentWeek = getRangeBefore(date, TREND_RANGE_DAYS);
@@ -101,75 +107,80 @@ function StatisticsDetail() {
 
   return (
     <Card className="border-border flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
-      <CardHeader className="border-border flex-none border-b px-4 py-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 wrap-anywhere">
-            <CardTitle className="text-foreground text-sm font-bold tracking-[.03em]">
-              {title}
-            </CardTitle>
-            <CardDescription className="text-muted-foreground mt-1 text-xs">
-              {scope} · {dayjs(date).format('MMM D, YYYY')}
-            </CardDescription>
+      <StaleRegion stale={stale} className="flex min-h-0 flex-1 flex-col">
+        <CardHeader className="border-border flex-none border-b px-4 py-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 wrap-anywhere">
+              <CardTitle className="text-foreground text-sm font-bold tracking-[.03em]">
+                {title}
+              </CardTitle>
+              <CardDescription className="text-muted-foreground mt-1 text-xs">
+                {scope} · {dayjs(date).format('MMM D, YYYY')}
+              </CardDescription>
+            </div>
+            {total > 0 && (
+              <span
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 text-xs',
+                  fail > success
+                    ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                    : 'border-primary/30 bg-primary/10 text-primary',
+                )}
+              >
+                {successProbability}% success
+              </span>
+            )}
           </div>
-          {total > 0 && (
-            <span
-              className={cn(
-                'rounded-full border px-2.5 py-0.5 text-xs',
-                fail > success
-                  ? 'border-destructive/30 bg-destructive/10 text-destructive'
-                  : 'border-primary/30 bg-primary/10 text-primary',
-              )}
-            >
-              {successProbability}% success
-            </span>
-          )}
-        </div>
-      </CardHeader>
+        </CardHeader>
 
-      <ResizablePanelGroup direction="vertical" className="min-h-0 flex-1">
-        <ResizablePanel defaultSize={48} minSize={30}>
-          <CardContent className="grid h-full min-h-0 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-            <div className="flex min-w-0 flex-col gap-3">
-              <div className="mx-auto h-[150px] w-[150px] flex-none">
-                <DonutChart props={currentDateStatistics} />
+        <ResizablePanelGroup direction="vertical" className="min-h-0 flex-1">
+          <ResizablePanel defaultSize={48} minSize={30}>
+            <CardContent className="grid h-full min-h-0 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+              <div className="flex min-w-0 flex-col gap-3">
+                <div className="mx-auto h-[150px] w-[150px] flex-none">
+                  <DonutChart props={currentDateStatistics} />
+                </div>
+                <CompositionRow
+                  label="Success"
+                  value={success}
+                  rate={successProbability}
+                  colorClassName="bg-primary"
+                />
+                <CompositionRow
+                  label="Fail"
+                  value={fail}
+                  rate={failProbability}
+                  colorClassName="bg-destructive"
+                />
               </div>
-              <CompositionRow
-                label="Success"
-                value={success}
-                rate={successProbability}
-                colorClassName="bg-primary"
-              />
-              <CompositionRow
-                label="Fail"
-                value={fail}
-                rate={failProbability}
-                colorClassName="bg-destructive"
-              />
-            </div>
-            <div className="flex min-h-[200px] min-w-0 flex-col">
-              <div className="flex flex-none items-end justify-between gap-3">
-                <h3 className="text-foreground text-sm font-bold tracking-[.03em]">
-                  7-day trend
-                </h3>
-                <p className="text-muted-foreground text-xs">
-                  {currentWeek.startDate} – {currentWeek.endDate}
-                </p>
+              <div className="flex min-h-[200px] min-w-0 flex-col">
+                <div className="flex flex-none items-end justify-between gap-3">
+                  <h3 className="text-foreground text-sm font-bold tracking-[.03em]">
+                    7-day trend
+                  </h3>
+                  <p className="text-muted-foreground text-xs">
+                    {currentWeek.startDate} – {currentWeek.endDate}
+                  </p>
+                </div>
+                <div className="mt-2 min-h-0 flex-1">
+                  <BarChart props={currentWeekStatistics} />
+                </div>
               </div>
-              <div className="mt-2 min-h-0 flex-1">
-                <BarChart props={currentWeekStatistics} />
-              </div>
-            </div>
-          </CardContent>
-        </ResizablePanel>
-        <ResizableHandle withHandle />
-        <ResizablePanel defaultSize={52} minSize={25}>
-          <ErrorBoundary fallback={<QueryErrorFallback />}>
-            <Suspense fallback={<StatisticsFailListSkeleton />}>
-              <StatisticsFailList />
-            </Suspense>
-          </ErrorBoundary>
-        </ResizablePanel>
-      </ResizablePanelGroup>
+            </CardContent>
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel defaultSize={52} minSize={25}>
+            <ErrorBoundary
+              resetKeys={[currentDate, currentItem]}
+              fallback={<QueryErrorFallback />}
+            >
+              <Suspense fallback={<StatisticsFailListSkeleton />}>
+                <StatisticsFailList />
+              </Suspense>
+            </ErrorBoundary>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </StaleRegion>
     </Card>
   );
 }

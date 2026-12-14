@@ -10,9 +10,9 @@ import {
 
 import { User } from '../../users/entities/user.entity';
 
-@Entity('refresh_tokens')
+@Entity('sessions')
 @Index(['userId'])
-export class RefreshToken {
+export class Session {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -26,11 +26,8 @@ export class RefreshToken {
   @Column()
   userId: string;
 
-  @Column()
+  @Column({ type: 'timestamptz' })
   expiresAt: Date;
-
-  @Column({ default: false })
-  isRevoked: boolean;
 
   @CreateDateColumn()
   createdAt: Date;

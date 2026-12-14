@@ -7,7 +7,7 @@ export default function Page() {
     <PageContainer className="min-h-full gap-8">
       <header className="flex flex-col gap-1.5">
         <span className="text-muted-foreground font-bold tracking-[0.07em] uppercase">
-          Union Twin
+          Federated Digital Twin
         </span>
         <h1 className="text-foreground text-xl font-semibold">대시보드</h1>
         <p className="text-muted-foreground text-sm">

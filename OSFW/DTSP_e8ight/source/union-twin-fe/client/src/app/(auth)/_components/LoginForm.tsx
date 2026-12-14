@@ -3,9 +3,7 @@
 import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { Button } from '@e8ight/ui/components/ui/button';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Lock, Mail } from 'lucide-react';
 import Link from 'next/link';
@@ -17,6 +15,7 @@ import {
   type LoginFormData,
 } from '@/app/(auth)/_schemas/auth.schema';
 import { loginAction } from '@/app/(auth)/signin/_actions/login';
+import { PendingButton } from '@/components/ui/PendingButton';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 
 export function LoginForm() {
@@ -78,13 +77,13 @@ export function LoginForm() {
           />
         </div>
 
-        <Button
+        <PendingButton
           type="submit"
           className="shadow-primary/25 hover:shadow-primary/30 mt-8 h-12 w-full rounded-lg text-sm font-bold shadow-lg transition-all hover:shadow-xl"
-          disabled={isPending}
+          pending={isPending}
         >
-          {isPending ? <Spinner className="size-4" /> : '로그인'}
-        </Button>
+          로그인
+        </PendingButton>
 
         <p className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
           계정이 없으신가요?{' '}

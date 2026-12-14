@@ -29,31 +29,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { overlay } from 'overlay-kit';
 
 import { adminQueries, useUpdateUserMutation } from '@/apis/admin';
 import { OrganizationSelect } from '@/app/(app)/admin/users/_components/OrganizationSelect';
+import { ROLE_LABELS } from '@/app/(app)/admin/users/_constants/users';
 import {
   editUserSchema,
   ORG_NONE_VALUE,
   ORG_OTHER_VALUE,
   resolveOrganization,
 } from '@/app/(app)/admin/users/_schemas/user.schema';
+import { RegionError } from '@/components/common/RegionError';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { EditUserValues } from '@/app/(app)/admin/users/_schemas/user.schema';
-import type { AdminOrganization, AdminRole, AdminUser } from '@/types/admin';
+import type { AdminOrganization, AdminUser } from '@/types/admin';
 
 function EditUserForm({
   user,
-  roles,
   organizations,
   onClose,
 }: {
   user: AdminUser;
-  roles: AdminRole[];
   organizations: AdminOrganization[];
   onClose: (result: boolean) => void;
 }) {
@@ -79,7 +80,7 @@ function EditUserForm({
         : ORG_OTHER_VALUE,
       customOrganization: isKnownOrg ? '' : (user.organization ?? ''),
       phoneNumber: user.phoneNumber ?? '',
-      roleId: user.role.id,
+      role: user.role,
     },
   });
 
@@ -96,7 +97,7 @@ function EditUserForm({
             values.customOrganization,
           ),
           phoneNumber: values.phoneNumber || null,
-          roleId: values.roleId,
+          role: values.role,
         },
       },
       { onSuccess: () => onClose(true) },
@@ -177,23 +178,23 @@ function EditUserForm({
             <FieldLabel htmlFor="edit-user-role">역할</FieldLabel>
             <Controller
               control={control}
-              name="roleId"
+              name="role"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger id="edit-user-role">
                     <SelectValue placeholder="역할을 선택하세요" />
                   </SelectTrigger>
                   <SelectContent>
-                    {roles.map((role) => (
-                      <SelectItem key={role.id} value={role.id}>
-                        {role.name}
+                    {Object.entries(ROLE_LABELS).map(([role, label]) => (
+                      <SelectItem key={role} value={role}>
+                        {label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
             />
-            <FieldError errors={[errors.roleId]} />
+            <FieldError errors={[errors.role]} />
           </Field>
         </FieldSet>
       </FieldGroup>
@@ -208,9 +209,9 @@ function EditUserForm({
             취소
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={updateUser.isPending}>
-          {updateUser.isPending ? <Spinner className="size-4" /> : '저장'}
-        </Button>
+        <PendingButton type="submit" pending={updateUser.isPending}>
+          저장
+        </PendingButton>
       </DialogFooter>
     </form>
   );
@@ -218,36 +219,45 @@ function EditUserForm({
 
 function EditUserFormLoader({
   user,
-  roles,
   onClose,
 }: {
   user: AdminUser;
-  roles: AdminRole[];
   onClose: (result: boolean) => void;
 }) {
-  const { data: organizations, isPending } = useQuery(
-    adminQueries.organizations(),
-  );
+  const {
+    data: organizations,
+    error,
+    refetch,
+  } = useQuery(adminQueries.organizations());
 
-  if (isPending) {
+  if (organizations) {
     return (
-      <div className="flex h-40 items-center justify-center">
-        <Spinner className="text-muted-foreground size-5" />
-      </div>
+      <EditUserForm
+        user={user}
+        organizations={organizations}
+        onClose={onClose}
+      />
+    );
+  }
+
+  if (error) {
+    return (
+      <RegionError
+        error={error}
+        onRetry={() => refetch()}
+        title="소속 기관 목록을 불러오지 못했습니다"
+      />
     );
   }
 
   return (
-    <EditUserForm
-      user={user}
-      roles={roles}
-      organizations={organizations ?? []}
-      onClose={onClose}
-    />
+    <div className="flex h-40 items-center justify-center">
+      <DelayedSpinner className="text-muted-foreground size-5" />
+    </div>
   );
 }
 
-export function openEditUserDialog(user: AdminUser, roles: AdminRole[]) {
+export function openEditUserDialog(user: AdminUser) {
   return overlay.openAsync<boolean>(({ isOpen, close }) => (
     <Dialog open={isOpen} onOpenChange={(v) => !v && close(false)}>
       <DialogContent className="flex max-h-[85svh] flex-col sm:max-w-xl">
@@ -255,7 +265,7 @@ export function openEditUserDialog(user: AdminUser, roles: AdminRole[]) {
           <DialogTitle>사용자 수정</DialogTitle>
           <DialogDescription>사용자 정보와 역할을 수정합니다</DialogDescription>
         </DialogHeader>
-        <EditUserFormLoader user={user} roles={roles} onClose={close} />
+        <EditUserFormLoader user={user} onClose={close} />
       </DialogContent>
     </Dialog>
   ));

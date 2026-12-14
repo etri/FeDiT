@@ -31,6 +31,7 @@ export function useCreateContextWithModelsMutation() {
         );
       }
     },
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contextKeys.all });
     },
@@ -49,6 +50,7 @@ export function useSyncContextModelsMutation() {
       await addContextModelData(variables.contextUrl, variables.addItem);
       await subContextModelData(variables.contextUrl, variables.subItem);
     },
+    meta: { silent: true },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: contextKeys.all });
       queryClient.invalidateQueries({
@@ -63,6 +65,7 @@ export function useDeleteContextMutation() {
 
   return useMutation({
     mutationFn: (contextUrl: string) => deleteContextData(contextUrl),
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contextKeys.all });
     },
@@ -73,6 +76,10 @@ export function useReenrollContextModelMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: {
+      errorMessage:
+        'Model is ready, but re-enrolling it in its contexts failed.',
+    },
     mutationFn: async (modelType: string) => {
       const contextUrls = await getContextData();
       const details = await Promise.all(

@@ -10,6 +10,10 @@ export function useCreateFederatedTwinObjectMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: {
+      errorMessage:
+        '연합 객체(KETI) 등록에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+    },
     mutationFn: (payload: CreateFederatedTwinObjectPayload) =>
       putFederatedTwinObjects(payload),
     onSuccess: () => {

@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useRef } from 'react';
 
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { ErrorBoundary } from '@suspensive/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -14,6 +13,7 @@ import AgentNav from '@/app/(app)/service/agents/_components/agentDetail/agentCo
 import { Translator } from '@/app/(app)/service/agents/_components/agentDetail/translator/Translator';
 import { useAgentStore } from '@/app/(app)/service/agents/_stores/useAgentStore';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
 
 function AgentContentInner({ agentName }: { agentName: string }) {
   const { setAgent, setAgentModel, setAgentMode } = useAgentStore(
@@ -66,11 +66,14 @@ function AgentContent() {
     <div className="flex min-h-0 w-full flex-1 flex-col gap-4">
       <AgentNav />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2 py-4">
-        <ErrorBoundary fallback={<QueryErrorFallback />}>
+        <ErrorBoundary
+          resetKeys={[agentName]}
+          fallback={<QueryErrorFallback />}
+        >
           <Suspense
             fallback={
               <div className="flex min-h-[200px] flex-1 items-center justify-center p-8">
-                <Spinner className="text-muted-foreground size-6" />
+                <DelayedSpinner className="text-muted-foreground size-6" />
               </div>
             }
           >

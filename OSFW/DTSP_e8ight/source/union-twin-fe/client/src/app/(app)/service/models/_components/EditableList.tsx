@@ -4,13 +4,12 @@ import { useId, useState } from 'react';
 
 import { Badge } from '@e8ight/ui/components/ui/badge';
 import { Button } from '@e8ight/ui/components/ui/button';
-import { Field, FieldLabel } from '@e8ight/ui/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@e8ight/ui/components/ui/field';
 import {
   InputGroup,
   InputGroupButton,
   InputGroupInput,
 } from '@e8ight/ui/components/ui/input-group';
-import { toast } from '@e8ight/ui/components/ui/sonner';
 import { Plus, X } from 'lucide-react';
 
 interface EditableListProps {
@@ -28,6 +27,7 @@ function EditableList({
 }: EditableListProps) {
   const id = useId();
   const [inputState, setInputState] = useState('');
+  const [isDuplicate, setIsDuplicate] = useState(false);
   const listBoxItems = propValue ?? [];
 
   const addItem = () => {
@@ -36,8 +36,7 @@ function EditableList({
       return;
     }
     if (listBoxItems.includes(trimmed)) {
-      setInputState('');
-      toast.warning('Duplicate value.');
+      setIsDuplicate(true);
       return;
     }
     setState([...listBoxItems, trimmed]);
@@ -52,9 +51,11 @@ function EditableList({
           <InputGroupInput
             id={`input-${id}`}
             value={inputState}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              setInputState(e.target.value)
-            }
+            aria-invalid={isDuplicate}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+              setInputState(e.target.value);
+              setIsDuplicate(false);
+            }}
             onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
               if (e.key !== 'Enter' || e.nativeEvent.isComposing) {
                 return;
@@ -69,6 +70,7 @@ function EditableList({
           </InputGroupButton>
         </InputGroup>
       )}
+      {!isUnable && isDuplicate && <FieldError>Duplicate value.</FieldError>}
       {listBoxItems.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pt-1">
           {listBoxItems.map((item) => (

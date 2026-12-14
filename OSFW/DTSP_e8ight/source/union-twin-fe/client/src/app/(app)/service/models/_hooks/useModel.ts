@@ -37,9 +37,7 @@ export const useModel = (options?: {
   const postModelMutation = usePostModelMutation();
   const putModelMutation = usePutModelMutation();
 
-  const create = async (
-    values: DataModelFormValues,
-  ): Promise<ModelSubmitResult> => {
+  const create = (values: DataModelFormValues): ModelSubmitResult => {
     const validation = validateAttributes(attributes);
     if (!validation.ok) {
       return validation;
@@ -54,14 +52,13 @@ export const useModel = (options?: {
       type,
     } as DataModelRequestPayload;
 
-    try {
-      const res = await postModelMutation.mutateAsync(obj);
-      toast.success(String(res));
-      options?.onCreated?.(values.type);
-      return { ok: true };
-    } catch (error: unknown) {
-      return { ok: false, message: getModelErrorMessage(error) };
-    }
+    postModelMutation.mutate(obj, {
+      onSuccess: (res) => {
+        toast.success(String(res));
+        options?.onCreated?.(values.type);
+      },
+    });
+    return { ok: true };
   };
 
   const update = async (
@@ -92,5 +89,6 @@ export const useModel = (options?: {
     create,
     update,
     isCreating: postModelMutation.isPending,
+    isUpdating: putModelMutation.isPending,
   };
 };

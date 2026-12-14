@@ -1,4 +1,4 @@
-import { ndxproClient } from '@/apis/client';
+import { bffClient } from '@/apis/client';
 import { NDXPRO_API } from '@/apis/config';
 
 import type { AttributePayload } from '@/apis/attribute/attribute.types';
@@ -6,7 +6,7 @@ import type { AttributeListItem } from '@/types/attribute';
 import type { PaginatedResponse, PaginationParams } from '@/types/common';
 
 export const getAttrData = async (idParam: string) => {
-  const { data } = await ndxproClient.get(
+  const { data } = await bffClient.get(
     `${NDXPRO_API}/manager/attributes/${idParam}`,
   );
   return data;
@@ -15,21 +15,21 @@ export const getAttrData = async (idParam: string) => {
 export const getAllAttrWithPage = async (
   payload: PaginationParams,
 ): Promise<PaginatedResponse<AttributeListItem>> => {
-  const { data } = await ndxproClient.get(`${NDXPRO_API}/manager/attributes`, {
+  const { data } = await bffClient.get(`${NDXPRO_API}/manager/attributes`, {
     params: payload,
   });
   return data;
 };
 
 export const getUsingDataModel = async (attributeId: string) => {
-  const { data } = await ndxproClient.get(
+  const { data } = await bffClient.get(
     `${NDXPRO_API}/manager/attributes/usingModel/${attributeId}`,
   );
   return data;
 };
 
 export const postAttrData = async (attrJsonData: AttributePayload) => {
-  const { data } = await ndxproClient.post(
+  const { data } = await bffClient.post(
     `${NDXPRO_API}/manager/attributes`,
     attrJsonData,
   );
@@ -37,7 +37,7 @@ export const postAttrData = async (attrJsonData: AttributePayload) => {
 };
 
 export const putAttrData = async (attrJsonData: AttributePayload) => {
-  const { data } = await ndxproClient.put(
+  const { data } = await bffClient.put(
     `${NDXPRO_API}/manager/attributes/`,
     attrJsonData,
   );
@@ -45,7 +45,7 @@ export const putAttrData = async (attrJsonData: AttributePayload) => {
 };
 
 export const deleteAttrData = async (attributeId: string) => {
-  const { data } = await ndxproClient.delete(
+  const { data } = await bffClient.delete(
     `${NDXPRO_API}/manager/attributes/${attributeId}`,
   );
   return data;

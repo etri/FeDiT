@@ -1,4 +1,4 @@
-import { ndxproClient } from '@/apis/client';
+import { bffClient } from '@/apis/client';
 import { NDXPRO_API } from '@/apis/config';
 
 import type {
@@ -10,14 +10,14 @@ import type {
 export const getAttributeAtAttributeSchema = async (
   attributeSchemaId: string,
 ): Promise<AttributeSchemaDetail> => {
-  const { data } = await ndxproClient.get(
+  const { data } = await bffClient.get(
     `${NDXPRO_API}/manager/attribute-schemata/${attributeSchemaId}`,
   );
   return data;
 };
 
 export const getAttributeSchemaList = async (): Promise<string[]> => {
-  const { data } = await ndxproClient.get(
+  const { data } = await bffClient.get(
     `${NDXPRO_API}/manager/attribute-schemata`,
   );
   return data;
@@ -26,7 +26,7 @@ export const getAttributeSchemaList = async (): Promise<string[]> => {
 export const createAttributeSchema = async ({
   reqBody,
 }: CreateAttributeSchemaPayload) => {
-  const { data } = await ndxproClient.post(
+  const { data } = await bffClient.post(
     `${NDXPRO_API}/manager/attribute-schemata`,
     reqBody,
   );
@@ -36,7 +36,7 @@ export const createAttributeSchema = async ({
 export const updateAttributeSchema = async (
   reqBody: UpdateAttributeSchemaPayload,
 ) => {
-  const { data } = await ndxproClient.put(
+  const { data } = await bffClient.put(
     `${NDXPRO_API}/manager/attribute-schemata`,
     reqBody,
   );

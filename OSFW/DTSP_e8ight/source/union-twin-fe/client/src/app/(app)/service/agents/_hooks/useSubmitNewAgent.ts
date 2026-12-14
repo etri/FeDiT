@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { toast } from '@e8ight/ui/components/ui/sonner';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -12,29 +14,40 @@ export function useSubmitNewAgent() {
   const { agent, agentModel } = useAgentStore(
     useShallow((s) => ({ agent: s.agent, agentModel: s.agentModel })),
   );
-  const { mutateAsync, isPending } = usePostAgentMutation();
+  const { mutate, isPending } = usePostAgentMutation();
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const parsed = agentSchema.safeParse(agent);
+  const validationError =
+    submitAttempted && !parsed.success
+      ? formatAgentIssues(parsed.error)
+      : undefined;
 
-  async function submit(onSuccess: () => void) {
-    const parsed = agentSchema.safeParse(agent);
+  function submit(onSuccess: () => void) {
+    setSubmitAttempted(true);
     if (!parsed.success) {
-      toast.error(`Validation failed: ${formatAgentIssues(parsed.error)}`);
       return;
     }
 
-    await mutateAsync({
-      name: agent.name,
-      type: agent.type,
-      urlAddress: agent.urlAddress,
-      isCustomTopic: true,
-      topic: agent.topic,
-      models: agentModel,
-      ...(agent.type === 'KAFKA'
-        ? { sourceTopic: agent.sourceTopic }
-        : { method: agent.method, connTerm: agent.connTerm }),
-    });
-    toast.success('Agent created successfully.');
-    onSuccess();
+    mutate(
+      {
+        name: agent.name,
+        type: agent.type,
+        urlAddress: agent.urlAddress,
+        isCustomTopic: true,
+        topic: agent.topic,
+        models: agentModel,
+        ...(agent.type === 'KAFKA'
+          ? { sourceTopic: agent.sourceTopic }
+          : { method: agent.method, connTerm: agent.connTerm }),
+      },
+      {
+        onSuccess: () => {
+          toast.success('Agent created successfully.');
+          onSuccess();
+        },
+      },
+    );
   }
 
-  return { submit, isPending };
+  return { submit, isPending, validationError };
 }

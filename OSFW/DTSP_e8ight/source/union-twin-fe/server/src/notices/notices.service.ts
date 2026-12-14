@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  OnModuleInit,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -11,59 +6,14 @@ import { CreateNoticeDto } from './dto/create-notice.dto';
 import { NoticeQueryDto } from './dto/notice-query.dto';
 import { UpdateNoticeDto } from './dto/update-notice.dto';
 import { Notice } from './entities/notice.entity';
-import { Board, BoardType } from '../boards/entities/board.entity';
-import { DEFAULT_BOARD_TITLE } from '../common/constants';
-import { isUniqueViolation } from '../common/utils/database';
 import { paginate } from '../common/utils/pagination';
 
 @Injectable()
-export class NoticesService implements OnModuleInit {
-  private readonly logger = new Logger(NoticesService.name);
-  private defaultBoardId: string;
-
+export class NoticesService {
   constructor(
     @InjectRepository(Notice)
     private noticesRepository: Repository<Notice>,
-    @InjectRepository(Board)
-    private boardsRepository: Repository<Board>,
   ) {}
-
-  async onModuleInit() {
-    let board = await this.boardsRepository.findOne({
-      where: { type: BoardType.NOTICE },
-    });
-
-    if (!board) {
-      try {
-        board = await this.boardsRepository.save(
-          this.boardsRepository.create({
-            title: DEFAULT_BOARD_TITLE,
-            type: BoardType.NOTICE,
-            description: '공지사항 게시판',
-          }),
-        );
-      } catch (err) {
-        if (isUniqueViolation(err)) {
-          this.logger.log(
-            'Default NOTICE board was created by another instance — re-reading',
-          );
-          board = await this.boardsRepository.findOne({
-            where: { type: BoardType.NOTICE },
-          });
-        } else {
-          throw err;
-        }
-      }
-    }
-
-    if (!board) {
-      throw new Error(
-        'Failed to find or create the default NOTICE board during onModuleInit',
-      );
-    }
-
-    this.defaultBoardId = board.id;
-  }
 
   findAll(query: NoticeQueryDto) {
     return this.findNotices({ ...query, status: 'published' });
@@ -147,7 +97,6 @@ export class NoticesService implements OnModuleInit {
     const notice = this.noticesRepository.create({
       ...dto,
       authorId,
-      boardId: this.defaultBoardId,
       isPublished: true,
       publishedAt: new Date(),
     });

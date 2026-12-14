@@ -27,10 +27,8 @@ import {
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 import { BookOpen, Wand2 } from 'lucide-react';
 
 import {
@@ -48,10 +46,10 @@ import {
   translatorCreateSchema,
   type TranslatorCreateFormValues,
 } from '@/app/(app)/service/agents/_schemas/translator.schema';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { AgentModel } from '@/apis/agent';
 import type { TranslatorCreateRequest } from '@/apis/translator/translator.types';
-import type { ApiError } from '@/types/error';
 
 interface CreateFormPopupProps {
   open: boolean;
@@ -75,6 +73,8 @@ function CreateFormPopup({
     watch,
     setValue,
     getValues,
+    setError,
+    clearErrors,
     formState: { errors },
   } = useForm<TranslatorCreateFormValues>({
     resolver: zodResolver(translatorCreateSchema),
@@ -100,6 +100,7 @@ function CreateFormPopup({
   const watchedTranslateCode = watch('translateCode');
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    clearErrors('name');
     nameField.onChange(e);
     if (getValues('translateCode').length > 0) {
       setValue('translateCode', '');
@@ -112,14 +113,20 @@ function CreateFormPopup({
     if (name !== '') {
       setCodeEditorToggle(true);
       if (getValues('translateCode') === '') {
-        const translatorCodeTemplate = await queryClient.fetchQuery(
-          translatorQueries.sample(name),
-        );
-        setValue('translateCode', translatorCodeTemplate);
+        try {
+          const translatorCodeTemplate = await queryClient.fetchQuery(
+            translatorQueries.sample(name),
+          );
+          setValue('translateCode', translatorCodeTemplate);
+        } catch {
+          toast.error(
+            "Couldn't load the code template. Write the code in the editor, or close and reopen it to try again.",
+          );
+        }
       }
     } else {
       translateNameInputRef.current?.focus();
-      toast.warning('Please set the translator Name first.');
+      setError('name', { message: 'Set the translator name first.' });
     }
   };
 
@@ -127,7 +134,7 @@ function CreateFormPopup({
     const name = getValues('name');
     if (name === '') {
       translateNameInputRef.current?.focus();
-      toast.warning('Please set the translator Name first.');
+      setError('name', { message: 'Set the translator name first.' });
       return;
     }
     const code = await openNoCodeMappingDialog({
@@ -142,51 +149,40 @@ function CreateFormPopup({
     }
   };
 
-  const submitNewTranslator = handleSubmit(
-    async (data) => {
-      const context = modelInfoList.find(
-        (el) => el.modelType === data.modelType,
-      )?.context;
+  const submitNewTranslator = handleSubmit((data) => {
+    const context = modelInfoList.find(
+      (el) => el.modelType === data.modelType,
+    )?.context;
 
-      if (context === undefined) {
-        return;
-      }
+    if (context === undefined) {
+      return;
+    }
 
-      const payload: TranslatorCreateRequest = {
-        agentId,
-        name: data.name,
-        modelType: data.modelType,
-        context,
-        translateCode: data.translateCode,
-        isCustomTopic: true,
-        sourceTopic: data.sourceTopic,
-        targetTopic: data.targetTopic === '' ? undefined : data.targetTopic,
-      };
+    const payload: TranslatorCreateRequest = {
+      agentId,
+      name: data.name,
+      modelType: data.modelType,
+      context,
+      translateCode: data.translateCode,
+      isCustomTopic: true,
+      sourceTopic: data.sourceTopic,
+      targetTopic: data.targetTopic === '' ? undefined : data.targetTopic,
+    };
 
-      if (successCompile === true) {
-        try {
-          await createTranslatorMutation.mutateAsync(payload);
+    if (successCompile === true) {
+      createTranslatorMutation.mutate(payload, {
+        onSuccess: () => {
           setSuccessCompile(null);
           closeCreateFormPopup();
           toast.success('Translator created successfully.');
-        } catch (error) {
-          console.error(error);
-          if (axios.isAxiosError(error)) {
-            const errorResponse = error.response?.data as ApiError | undefined;
-            toast.error(errorResponse?.detail ?? 'Please try again.');
-          } else {
-            toast.error(
-              'An unexpected error occurred. Please contact support.',
-            );
-          }
-        }
-      } else {
-        setSuccessCompile(false);
-        toast.warning('Please compile the translate code before saving.');
-      }
-    },
-    () => toast.error('Please check the form fields.'),
-  );
+        },
+      });
+    } else {
+      setError('translateCode', {
+        message: 'Compile the translate code before saving.',
+      });
+    }
+  });
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && closeCreateFormPopup()}>
@@ -224,7 +220,7 @@ function CreateFormPopup({
             <FieldError errors={[errors.name]} />
           </Field>
 
-          <Field>
+          <Field data-invalid={!!errors.modelType}>
             <FieldLabel>Model Type</FieldLabel>
             <Controller
               control={control}
@@ -244,6 +240,7 @@ function CreateFormPopup({
                 </Select>
               )}
             />
+            <FieldError errors={[errors.modelType]} />
           </Field>
 
           <Field>
@@ -252,6 +249,7 @@ function CreateFormPopup({
             <FieldDescription>
               Agent 목적지 Topic과 자동으로 연결됩니다.
             </FieldDescription>
+            <FieldError errors={[errors.sourceTopic]} />
           </Field>
 
           <Field>
@@ -260,9 +258,10 @@ function CreateFormPopup({
             <FieldDescription>
               브로커가 구독하는 고정 토픽입니다.
             </FieldDescription>
+            <FieldError errors={[errors.targetTopic]} />
           </Field>
 
-          <Field>
+          <Field data-invalid={!!errors.translateCode}>
             <FieldLabel>Translate Code</FieldLabel>
             <div className="flex items-center gap-2">
               <Button type="button" onClick={openCodeEditor}>
@@ -285,6 +284,7 @@ function CreateFormPopup({
                 </strong>
               )}
             </div>
+            <FieldError errors={[errors.translateCode]} />
           </Field>
         </FieldSet>
         <DialogFooter>
@@ -298,16 +298,12 @@ function CreateFormPopup({
               Close
             </Button>
           </DialogClose>
-          <Button
+          <PendingButton
             onClick={() => submitNewTranslator()}
-            disabled={createTranslatorMutation.isPending}
+            pending={createTranslatorMutation.isPending}
           >
-            {createTranslatorMutation.isPending ? (
-              <Spinner className="size-4" />
-            ) : (
-              'Save'
-            )}
-          </Button>
+            Save
+          </PendingButton>
         </DialogFooter>
 
         <CodeEditorPopup
@@ -320,7 +316,10 @@ function CreateFormPopup({
           translateName={watchedName}
           modelType={watch('modelType')}
           closeCodeEditor={() => setCodeEditorToggle(false)}
-          onSuccessCompile={() => setSuccessCompile(true)}
+          onSuccessCompile={() => {
+            setSuccessCompile(true);
+            clearErrors('translateCode');
+          }}
           onFailCompile={() => setSuccessCompile(false)}
         />
       </DialogContent>

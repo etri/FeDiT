@@ -4,11 +4,9 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
-  ManyToOne,
-  JoinColumn,
 } from 'typeorm';
 
-import { Role } from '../../roles/entities/role.entity';
+import { Role, RoleName } from '../../common/constants';
 
 @Entity('users')
 export class User {
@@ -30,12 +28,8 @@ export class User {
   @Column({ type: 'varchar', length: 30, nullable: true })
   phoneNumber: string | null;
 
-  @ManyToOne(() => Role, { eager: true })
-  @JoinColumn({ name: 'roleId' })
-  role: Role;
-
-  @Column()
-  roleId: string;
+  @Column({ type: 'varchar', length: 20, default: Role.VIEWER })
+  role: RoleName;
 
   @Column({ default: true })
   isActive: boolean;
@@ -45,9 +39,6 @@ export class User {
 
   @Column({ type: 'timestamp', nullable: true })
   deletionRequestedAt: Date | null;
-
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
-  passwordChangedAt: Date;
 
   @CreateDateColumn()
   createdAt: Date;

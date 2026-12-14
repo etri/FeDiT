@@ -8,7 +8,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@e8ight/ui/components/ui/empty';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { cn } from 'cn';
 import {
   AlertTriangle,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { useEmbeddedAppStatus } from '@/components/embedded/useEmbeddedAppStatus';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
 import { getEmbeddedApp } from '@/lib/iframe/registry';
 
 import type { EmbeddedAppConfig, EmbeddedAppId } from '@/lib/iframe/types';
@@ -49,6 +49,31 @@ export function EmbeddedApp({
     onError: handleError,
     retry,
   } = useEmbeddedAppStatus(src, onLoad);
+
+  if (!src) {
+    return (
+      <div
+        className={cn(
+          'flex size-full items-center justify-center p-4',
+          className,
+        )}
+      >
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <AlertTriangle />
+            </EmptyMedia>
+            <EmptyTitle>
+              {config.errorTitle ?? '페이지를 불러올 수 없습니다'}
+            </EmptyTitle>
+            <EmptyDescription>
+              이 서비스의 주소가 설정되지 않았습니다. 관리자에게 문의해주세요.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
+    );
+  }
 
   const isLoading = status === 'checking' || status === 'loading';
   const isBlocked = status === 'blocked';
@@ -98,8 +123,11 @@ export function EmbeddedApp({
         />
       )}
       {isLoading ? (
-        <div className="bg-background/80 absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
-          <Spinner className="text-muted-foreground size-6" />
+        <div className="bg-background/80 animate-in fade-in fill-mode-backwards absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 delay-200 duration-150">
+          <DelayedSpinner
+            aria-hidden
+            className="text-muted-foreground size-6"
+          />
           <p className="text-muted-foreground text-sm">불러오는 중…</p>
         </div>
       ) : null}
@@ -127,7 +155,7 @@ function buildSrc(
     .filter(([, v]) => v)
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
     .join('&');
-  if (!qs) return config.url;
+  if (!qs || !config.url) return config.url;
   const sep = config.url.includes('?') ? '&' : '?';
   return `${config.url}${sep}${qs}`;
 }

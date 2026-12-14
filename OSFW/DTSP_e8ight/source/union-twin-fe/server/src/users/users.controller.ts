@@ -44,7 +44,7 @@ export class UsersController {
   ) {
     if (
       id === currentUserId &&
-      (dto.roleId !== undefined || dto.isActive === false)
+      (dto.role !== undefined || dto.isActive === false)
     ) {
       throw new ForbiddenException(
         'Cannot change your own role or deactivate your own account',

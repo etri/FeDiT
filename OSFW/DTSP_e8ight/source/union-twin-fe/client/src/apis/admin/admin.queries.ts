@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { getOrganizations, getRoles, getUsers } from '@/apis/admin/adminApi';
+import { getOrganizations, getUsers } from '@/apis/admin/adminApi';
 
 import type { UsersListParams } from '@/types/admin';
 
@@ -11,8 +11,6 @@ export const adminKeys = {
     [...adminKeys.users(), params] as const,
   pendingDeletionCount: () =>
     [...adminKeys.users(), 'pending-deletion-count'] as const,
-  roles: () => [...adminKeys.all, 'roles'] as const,
-  roleList: () => [...adminKeys.roles(), 'list'] as const,
   organizations: () => [...adminKeys.all, 'organizations'] as const,
 };
 
@@ -28,12 +26,6 @@ export const adminQueries = {
       queryKey: adminKeys.pendingDeletionCount(),
       queryFn: () => getUsers({ page: 1, size: 1, pendingDeletion: true }),
       select: (data) => data.meta.total,
-    }),
-
-  roleList: () =>
-    queryOptions({
-      queryKey: adminKeys.roleList(),
-      queryFn: getRoles,
     }),
 
   organizations: () =>

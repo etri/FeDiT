@@ -13,8 +13,8 @@ export const translatorKeys = {
   lists: () => [...translatorKeys.all, 'list'] as const,
   list: (params: TranslatorsRequestParams) =>
     [...translatorKeys.lists(), params] as const,
-  logs: (translatorId: number) =>
-    [...translatorKeys.all, 'logs', translatorId] as const,
+  logs: (translatorId: number, startLineNum?: number) =>
+    [...translatorKeys.all, 'logs', translatorId, startLineNum] as const,
   samples: () => [...translatorKeys.all, 'sample'] as const,
   sample: (translatorName: string) =>
     [...translatorKeys.samples(), translatorName] as const,
@@ -28,10 +28,10 @@ export const translatorQueries = {
       enabled: Boolean(params.agentId),
     }),
 
-  logs: (translatorId: number) =>
+  logs: (translatorId: number, startLineNum?: number) =>
     queryOptions({
-      queryKey: translatorKeys.logs(translatorId),
-      queryFn: () => getTranslatorLogs(translatorId),
+      queryKey: translatorKeys.logs(translatorId, startLineNum),
+      queryFn: () => getTranslatorLogs(translatorId, startLineNum),
     }),
 
   sample: (translatorName: string) =>

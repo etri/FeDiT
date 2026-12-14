@@ -1,6 +1,7 @@
 export interface IDataModelListItem {
   id: string;
   type: string;
+  version: string;
   isReady: boolean;
 }
 
@@ -26,6 +27,7 @@ export interface DataModelGetResponse {
   required: string[];
   title: string;
   type: string;
+  version: string;
   observation: string[];
 }
 

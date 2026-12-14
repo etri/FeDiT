@@ -25,6 +25,8 @@ import { Braces, Check, PackageOpen } from 'lucide-react';
 import Link from 'next/link';
 import { overlay } from 'overlay-kit';
 
+import { extractPropertiesFromSchema } from '@/app/(app)/service/unite-twins/_utils';
+
 import type { UnionSchemaItem } from '@/app/(app)/service/unite-twins/_types/unionSchema';
 
 interface SchemaListPanelProps {
@@ -93,6 +95,9 @@ function SchemaListBody({
           const propCount = item.schema?.properties
             ? Object.keys(item.schema.properties).length
             : 0;
+          const isEmpty =
+            !isApplied &&
+            extractPropertiesFromSchema(item.schema, item.id).length === 0;
 
           return (
             <Item
@@ -122,6 +127,11 @@ function SchemaListBody({
                 >
                   {propCount} Properties · {item.digitalTwinId || 'No ID'}
                 </p>
+                {isEmpty && (
+                  <p className="text-muted-foreground text-xs">
+                    추출할 속성이 없어 추가할 수 없습니다
+                  </p>
+                )}
               </div>
               <div className="ml-2 flex shrink-0 items-center gap-1">
                 <Button
@@ -135,6 +145,7 @@ function SchemaListBody({
                 <Button
                   size="sm"
                   variant={isApplied ? 'outline' : 'default'}
+                  disabled={isEmpty}
                   onClick={() => onToggle(item)}
                 >
                   {isApplied ? 'Remove' : 'Add'}

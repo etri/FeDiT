@@ -15,6 +15,7 @@ export type EmbeddedAppId =
   | 'serviceLogic'
   | 'predictor'
   | 'simulation'
+  | 'cfd'
   | 'dataTracking'
   | 'dataTrackingList';
 

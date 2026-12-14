@@ -1,7 +1,9 @@
+import { Button } from '@e8ight/ui/components/ui/button';
 import {
   Field,
   FieldContent,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldTitle,
 } from '@e8ight/ui/components/ui/field';
@@ -37,7 +39,12 @@ function DataTrackingFields({
   fieldErrors,
   onFieldChange,
 }: DataTrackingFieldsProps) {
-  const { data: federatedTwins } = useQuery(dtmetaQueries.federatedTwins());
+  const {
+    data: federatedTwins,
+    isPending,
+    error,
+    refetch,
+  } = useQuery(dtmetaQueries.federatedTwins());
   const twins = federatedTwins?.responseData ?? [];
 
   const selectedTwin = twins.find(
@@ -170,7 +177,22 @@ function DataTrackingFields({
               error={fieldErrors[field]}
               placeholder={config.placeholder}
               options={options}
+              loading={field === 'federatedTwinId' && isPending}
             />
+            {field === 'federatedTwinId' && error && !federatedTwins && (
+              <FieldError className="mt-2 flex items-center gap-1">
+                연합 트윈 목록을 불러오지 못했습니다.
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="h-auto p-0"
+                  onClick={() => refetch()}
+                >
+                  다시 시도
+                </Button>
+              </FieldError>
+            )}
           </div>
         </Field>
       ))}

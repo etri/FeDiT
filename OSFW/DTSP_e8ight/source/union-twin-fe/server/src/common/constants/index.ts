@@ -1,10 +1,9 @@
 export const Role = {
   ADMIN: 'ADMIN',
-  EDITOR: 'EDITOR',
   VIEWER: 'VIEWER',
 } as const;
 
-export const DEFAULT_BOARD_TITLE = '공지사항';
+export type RoleName = (typeof Role)[keyof typeof Role];
 
 export const PG_UNIQUE_VIOLATION = '23505';
 

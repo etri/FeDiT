@@ -1,19 +1,19 @@
 'use client';
 
-import { Button } from '@e8ight/ui/components/ui/button';
 import { toast } from '@e8ight/ui/components/ui/sonner';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
 import { authQueries, useLogoutMutation } from '@/apis/auth';
 import { openDeleteAccountDialog } from '@/app/(app)/account/_components/DeleteAccountDialog';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 export function DeleteAccountSection() {
   const router = useRouter();
   const { data: user } = useSuspenseQuery(authQueries.me());
   const logoutMutation = useLogoutMutation();
 
-  if (user.role.name === 'ADMIN') return null;
+  if (user.role === 'ADMIN') return null;
 
   async function handleDeleteAccount() {
     const requested = await openDeleteAccountDialog();
@@ -33,13 +33,14 @@ export function DeleteAccountSection() {
           영구 삭제됩니다.
         </p>
       </div>
-      <Button
+      <PendingButton
         variant="outline"
         className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive shrink-0"
+        pending={logoutMutation.isPending}
         onClick={handleDeleteAccount}
       >
         회원탈퇴
-      </Button>
+      </PendingButton>
     </section>
   );
 }

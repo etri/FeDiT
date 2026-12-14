@@ -2,7 +2,6 @@ import { bffClient } from '@/apis/client';
 
 import type {
   AdminOrganization,
-  AdminRole,
   AdminUser,
   CreateUserPayload,
   AdminPaginatedResponse,
@@ -40,11 +39,6 @@ export async function deactivateUser(id: string) {
 
 export async function hardDeleteUser(id: string) {
   await bffClient.delete(`${BASE}/users/${id}/permanent`);
-}
-
-export async function getRoles() {
-  const { data } = await bffClient.get<AdminRole[]>(`${BASE}/roles`);
-  return data;
 }
 
 export async function getOrganizations() {

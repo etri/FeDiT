@@ -38,6 +38,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+import { StaleRegion } from '@/components/ui/StaleRegion';
+
 import type { UsePaginationResult } from '@/hooks/usePagination';
 
 interface NavigationAsideAction {
@@ -76,6 +78,7 @@ interface NavigationAsideProps {
   secondaryNewAction?: NavigationAsideAction;
   extraActions?: NavigationAsideAction[];
   pagination?: UsePaginationResult;
+  stale?: boolean;
 }
 
 function NavigationAsideListItem({
@@ -264,6 +267,7 @@ export function NavigationAside({
   secondaryNewAction,
   extraActions = [],
   pagination,
+  stale = false,
 }: NavigationAsideProps) {
   const hasSearch = searchValue !== undefined && onSearchChange !== undefined;
   const hasCustomContent = children !== undefined;
@@ -308,6 +312,22 @@ export function NavigationAside({
   const renderContent = () => {
     if (hasCustomContent) {
       return children;
+    }
+
+    if (items.length === 0 && hasSearch && searchValue) {
+      return (
+        <Empty className="border-0 bg-transparent">
+          <EmptyTitle>No results for &quot;{searchValue}&quot;</EmptyTitle>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onSearchChange('')}
+          >
+            Clear search
+          </Button>
+        </Empty>
+      );
     }
 
     if (items.length === 0) {
@@ -368,11 +388,11 @@ export function NavigationAside({
           ) : null}
           <Separator className="mt-4" />
         </div>
-        <div className="min-h-40 flex-1 pt-3">
+        <StaleRegion stale={stale} className="min-h-40 flex-1 pt-3">
           <ScrollArea className="h-full w-full pr-1 [&>[data-slot=scroll-area-viewport]>div]:!block">
             {renderContent()}
           </ScrollArea>
-        </div>
+        </StaleRegion>
         {pagination && items.length > 0 ? (
           <AsidePagination pagination={pagination} />
         ) : null}

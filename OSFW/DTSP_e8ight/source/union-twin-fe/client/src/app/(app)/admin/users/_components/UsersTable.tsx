@@ -1,6 +1,6 @@
 'use client';
 
-import { useDeferredValue, useEffect, useMemo } from 'react';
+import { Suspense, useDeferredValue, useEffect, useMemo } from 'react';
 
 import { Badge } from '@e8ight/ui/components/ui/badge';
 import { Button } from '@e8ight/ui/components/ui/button';
@@ -39,6 +39,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@e8ight/ui/components/ui/tooltip';
+import { ErrorBoundary } from '@suspensive/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import {
@@ -64,6 +65,9 @@ import {
 } from '@/app/(app)/admin/users/_constants/users';
 import { useUserActions } from '@/app/(app)/admin/users/_hooks/useUserActions';
 import { useUsersPageStore } from '@/app/(app)/admin/users/_stores/useUsersPageStore';
+import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { PendingButton } from '@/components/ui/PendingButton';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 import type { AdminUser } from '@/types/admin';
 
@@ -104,20 +108,19 @@ export default function UsersTable() {
     [page, size, sortBy, sortOrder, search, pendingOnly],
   );
   const deferredParams = useDeferredValue(params);
-  const isStale = params !== deferredParams;
 
   const { data: usersData } = useSuspenseQuery(
     adminQueries.userList(deferredParams),
   );
-  const { data: roles } = useSuspenseQuery(adminQueries.roleList());
 
   const {
+    pendingUserIds,
     handleEdit,
     handleHardDelete,
     handleToggleActive,
     handleApproveDeletion,
     handleRejectDeletion,
-  } = useUserActions(roles);
+  } = useUserActions();
 
   const lastPage = Math.max(1, usersData.meta.totalPages);
 
@@ -128,11 +131,9 @@ export default function UsersTable() {
   const { data: users, meta } = usersData;
 
   return (
-    <div
-      className={cn(
-        'flex min-h-0 flex-1 flex-col gap-4 transition-opacity',
-        isStale && 'pointer-events-none opacity-50',
-      )}
+    <StaleRegion
+      stale={params !== deferredParams}
+      className="flex min-h-0 flex-1 flex-col gap-4"
     >
       <PendingDeletionBanner />
 
@@ -178,6 +179,7 @@ export default function UsersTable() {
                 <UserRow
                   key={user.id}
                   user={user}
+                  pending={pendingUserIds.includes(user.id)}
                   onEdit={() => handleEdit(user)}
                   onToggleActive={() => handleToggleActive(user)}
                   onDelete={() => handleHardDelete(user)}
@@ -243,12 +245,13 @@ export default function UsersTable() {
           </div>
         </div>
       </div>
-    </div>
+    </StaleRegion>
   );
 }
 
 function UserRow({
   user,
+  pending,
   onEdit,
   onToggleActive,
   onDelete,
@@ -256,6 +259,7 @@ function UserRow({
   onRejectDeletion,
 }: {
   user: AdminUser;
+  pending: boolean;
   onEdit: () => void;
   onToggleActive: () => void;
   onDelete: () => void;
@@ -289,8 +293,8 @@ function UserRow({
         {user.phoneNumber ?? '-'}
       </TableCell>
       <TableCell>
-        <Badge variant={ROLE_BADGE_VARIANT[user.role.name] ?? 'outline'}>
-          {ROLE_LABELS[user.role.name] ?? user.role.name}
+        <Badge variant={ROLE_BADGE_VARIANT[user.role]}>
+          {ROLE_LABELS[user.role]}
         </Badge>
       </TableCell>
       <TableCell>
@@ -304,13 +308,14 @@ function UserRow({
       <TableCell className="text-right">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
+            <PendingButton
               variant="ghost"
               size="icon"
               aria-label={`${user.name} 작업 메뉴`}
+              pending={pending}
             >
               <MoreHorizontal className="size-4" />
-            </Button>
+            </PendingButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={onEdit}>
@@ -336,7 +341,11 @@ function UserRow({
               <>
                 <DropdownMenuItem onSelect={onToggleActive}>
                   {inactive ? <UserCheck /> : <UserX />}
-                  {inactive ? '활성화' : '비활성화'}
+                  {inactive
+                    ? user.deactivatedAt
+                      ? '활성화'
+                      : '가입 승인'
+                    : '비활성화'}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={onDelete}>
@@ -373,7 +382,7 @@ function UserStatusBadge({ user }: { user: AdminUser }) {
     if (!user.deactivatedAt) {
       return (
         <Badge variant="outline" className="text-muted-foreground">
-          비활성
+          승인 대기
         </Badge>
       );
     }
@@ -395,6 +404,18 @@ function UserStatusBadge({ user }: { user: AdminUser }) {
   }
 
   return <Badge variant="secondary">활성</Badge>;
+}
+
+export function UsersTableSection() {
+  const search = useUsersPageStore((s) => s.search);
+
+  return (
+    <ErrorBoundary resetKeys={[search]} fallback={<QueryErrorFallback />}>
+      <Suspense fallback={<UsersTableSkeleton />}>
+        <UsersTable />
+      </Suspense>
+    </ErrorBoundary>
+  );
 }
 
 export function UsersTableSkeleton() {

@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
-import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useDebounce, useInfiniteScroll } from '@e8ight/ui/hooks';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { useRouter } from 'next/navigation';
 
@@ -18,6 +15,9 @@ import { useSwitchEntityTab } from '@/app/(app)/service/entities/_hooks/useSwitc
 import { useEntityTabStore } from '@/app/(app)/service/entities/_stores/useEntityTabStore';
 import { qQueryGenerator } from '@/app/(app)/service/entities/_utils/generator';
 import { entityHistoryPath } from '@/app/(app)/service/entities/_utils/paths';
+import { RegionError } from '@/components/common/RegionError';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 import { convertFullDateTimeFromString } from '@/lib/date';
 
 import type {
@@ -30,7 +30,6 @@ import type {
   EntityTabType,
   ModelInfoReturnTypeForEntity,
 } from '@/app/(app)/service/entities/_types/entity';
-import type { ApiError } from '@/types/error';
 
 interface IProps {
   targetEntityId: string;
@@ -151,9 +150,11 @@ function EntityHistory({
     data,
     error,
     hasNextPage,
-    isFetching,
+    isPending,
+    isPlaceholderData,
     isFetchingNextPage,
     fetchNextPage,
+    refetch,
   } = useInfiniteQuery({
     ...entityQueries.history({
       contextId: contextId ?? '',
@@ -162,10 +163,10 @@ function EntityHistory({
       searchInfo: debouncedSearchInfo,
       requestConfig,
     }),
+    placeholderData: isHistoryQueryReady ? keepPreviousData : undefined,
   });
 
-  const showHistoryLoading =
-    isHistoryQueryReady && (isFetching || isFetchingNextPage);
+  const showHistoryLoading = isHistoryQueryReady && isPending;
 
   const entitiesHistoryData = useMemo(
     () => data?.pages.flatMap((page) => page.entityHistoryList) ?? [],
@@ -189,21 +190,6 @@ function EntityHistory({
       resetSearchInfoForStatic();
     }
   };
-
-  useEffect(() => {
-    if (!error) {
-      return;
-    }
-
-    let errMsg = 'err';
-    if (axios.isAxiosError(error)) {
-      const errorResponse = error.response?.data as ApiError | undefined;
-      errMsg = errorResponse?.title ?? 'Request failed';
-    }
-
-    toast.error('An error occurred. Please contact the development team.');
-    console.error(errMsg);
-  }, [error]);
 
   const onSelectHistory = (historyData: EntityHistoryDto) => {
     if (!contextId || !modelId) {
@@ -266,7 +252,10 @@ function EntityHistory({
           />
         </section>
       )}
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <StaleRegion
+        stale={isPlaceholderData}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
         <div
           ref={(node) => {
             containerRef.current = node;
@@ -274,16 +263,20 @@ function EntityHistory({
           }}
           className="relative min-h-0 flex-1 overflow-y-auto [&_[data-slot=table-container]]:overflow-visible"
         >
-          <EntityHistoryContent
-            entitiesHistoryData={entitiesHistoryData}
-            activeHistoryId={historyId}
-            shouldShowSelectObservedTimePrompt={
-              shouldShowSelectObservedTimePrompt
-            }
-            shouldShowNoHistoryEmpty={shouldShowNoHistoryEmpty}
-            showHistoryLoading={showHistoryLoading}
-            onSelectHistory={onSelectHistory}
-          />
+          {error && data === undefined ? (
+            <RegionError error={error} onRetry={() => void refetch()} />
+          ) : (
+            <EntityHistoryContent
+              entitiesHistoryData={entitiesHistoryData}
+              activeHistoryId={historyId}
+              shouldShowSelectObservedTimePrompt={
+                shouldShowSelectObservedTimePrompt
+              }
+              shouldShowNoHistoryEmpty={shouldShowNoHistoryEmpty}
+              showHistoryLoading={showHistoryLoading}
+              onSelectHistory={onSelectHistory}
+            />
+          )}
           {isHistoryQueryReady && (hasNextPage || isFetchingNextPage) && (
             <div
               ref={sentinelRef}
@@ -292,11 +285,11 @@ function EntityHistory({
                 entitiesHistoryData.length === 0 && 'h-full items-center',
               )}
             >
-              {isFetchingNextPage && <Spinner className="size-6" />}
+              {isFetchingNextPage && <DelayedSpinner className="size-6" />}
             </div>
           )}
         </div>
-      </section>
+      </StaleRegion>
     </div>
   );
 }

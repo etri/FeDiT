@@ -6,3 +6,41 @@ html,
 body {
   height: 100%;
 }
+
+[data-slot='skeleton'] {
+  animation-delay: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='skeleton'] {
+    animation: none;
+  }
+}
+
+@layer components {
+  [data-stale='true'] {
+    position: relative;
+  }
+
+  [data-stale='true'] > * {
+    opacity: 0.6;
+    transition: opacity 150ms ease 200ms;
+  }
+
+  [data-stale='true']::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 10;
+    height: 2px;
+    background: var(--primary);
+    animation: stale-bar-in 150ms ease 200ms backwards;
+  }
+}
+
+@keyframes stale-bar-in {
+  from {
+    opacity: 0;
+  }
+}

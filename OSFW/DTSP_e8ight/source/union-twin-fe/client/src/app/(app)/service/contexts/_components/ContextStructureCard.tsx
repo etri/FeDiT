@@ -26,6 +26,8 @@ import { ScrollArea } from '@e8ight/ui/components/ui/scroll-area';
 import { Separator } from '@e8ight/ui/components/ui/separator';
 import { Box, Database } from 'lucide-react';
 
+import { PendingButton } from '@/components/ui/PendingButton';
+
 import type { ContextModel } from '@/types/context';
 
 interface ContextStructureCardProps {
@@ -41,6 +43,9 @@ interface ContextStructureCardProps {
   onEditSave: () => void;
   onStartEdit: () => void;
   onDelete: () => void;
+  isCreating: boolean;
+  isSaving: boolean;
+  isDeleting: boolean;
 }
 
 export function ContextStructureCard({
@@ -56,6 +61,9 @@ export function ContextStructureCard({
   onEditSave,
   onStartEdit,
   onDelete,
+  isCreating,
+  isSaving,
+  isDeleting,
 }: ContextStructureCardProps) {
   return (
     <Card className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden py-0">
@@ -156,9 +164,9 @@ export function ContextStructureCard({
             <Button variant="outline" size="sm" onClick={onCancel}>
               Cancel
             </Button>
-            <Button size="sm" onClick={onEditSave}>
+            <PendingButton size="sm" pending={isSaving} onClick={onEditSave}>
               Save
-            </Button>
+            </PendingButton>
           </>
         ) : (
           <>
@@ -167,16 +175,25 @@ export function ContextStructureCard({
                 <Button variant="outline" size="sm" onClick={onCancel}>
                   Cancel
                 </Button>
-                <Button size="sm" onClick={onCreate}>
+                <PendingButton
+                  size="sm"
+                  pending={isCreating}
+                  onClick={onCreate}
+                >
                   Create
-                </Button>
+                </PendingButton>
               </>
             ) : null}
             {showDraftActions ? (
               <>
-                <Button variant="destructive" size="sm" onClick={onDelete}>
+                <PendingButton
+                  variant="destructive"
+                  size="sm"
+                  pending={isDeleting}
+                  onClick={onDelete}
+                >
                   Delete
-                </Button>
+                </PendingButton>
                 <Button variant="outline" size="sm" onClick={onStartEdit}>
                   Edit
                 </Button>

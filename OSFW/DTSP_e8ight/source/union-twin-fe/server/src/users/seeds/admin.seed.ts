@@ -5,7 +5,6 @@ import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
 
 import { BCRYPT_SALT_ROUNDS, Role } from '../../common/constants';
-import { Role as RoleEntity } from '../../roles/entities/role.entity';
 import { User } from '../entities/user.entity';
 
 @Injectable()
@@ -15,8 +14,6 @@ export class AdminSeed implements OnModuleInit {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
-    @InjectRepository(RoleEntity)
-    private rolesRepository: Repository<RoleEntity>,
     private configService: ConfigService,
   ) {}
 
@@ -37,14 +34,6 @@ export class AdminSeed implements OnModuleInit {
       return;
     }
 
-    const adminRole = await this.rolesRepository.findOne({
-      where: { name: Role.ADMIN },
-    });
-    if (!adminRole) {
-      this.logger.warn('ADMIN role not found — skipping admin user seed');
-      return;
-    }
-
     const hashedPassword = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
 
     await this.usersRepository.save(
@@ -53,7 +42,7 @@ export class AdminSeed implements OnModuleInit {
         password: hashedPassword,
         name: 'Admin',
         organization: '이에이트(E8)',
-        roleId: adminRole.id,
+        role: Role.ADMIN,
       }),
     );
 

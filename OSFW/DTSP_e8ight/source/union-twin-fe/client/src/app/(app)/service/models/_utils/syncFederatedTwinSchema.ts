@@ -66,7 +66,7 @@ function buildProperties(
 export async function syncFederatedTwinSchema(
   model: DataModelGetResponse,
   { federatedTwinId, dtoid }: FederatedTwinSyncTarget,
-  brokerUrl: string,
+  brokerUrl?: string,
 ) {
   const { responseData } = await searchFederatedTwins(federatedTwinId);
   const object = responseData
@@ -104,11 +104,32 @@ export async function syncFederatedTwinSchema(
         digitalTwinObjectData: {
           ...object.digitalTwinObjectData,
           schemaInformation: { type: 'object', properties },
-          dataAccessURL: entityAccessUrl(brokerUrl, model.type, dtoid),
+          ...(brokerUrl && {
+            dataAccessURL: entityAccessUrl(brokerUrl, model.type, dtoid),
+          }),
         },
       },
     ],
   });
 
   return Object.keys(properties).length;
+}
+
+export async function syncLinkedFederatedTwinSchemas(
+  model: DataModelGetResponse,
+) {
+  const { responseData } = await searchFederatedTwins();
+  const entityUrnPrefix = `urn:ngsi-ld:${model.type}:`;
+  const targets = responseData.flatMap((twin) =>
+    (twin.federatedDigitalTwinObjects ?? []).flatMap((object) =>
+      object.dtoid &&
+      object.digitalTwinObjectData?.dataAccessURL?.includes(entityUrnPrefix)
+        ? [{ federatedTwinId: twin.dtid, dtoid: object.dtoid }]
+        : [],
+    ),
+  );
+  for (const target of targets) {
+    await syncFederatedTwinSchema(model, target);
+  }
+  return targets.length;
 }

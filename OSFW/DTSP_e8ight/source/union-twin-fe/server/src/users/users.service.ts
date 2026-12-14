@@ -14,15 +14,12 @@ import { User } from './entities/user.entity';
 import { BCRYPT_SALT_ROUNDS } from '../common/constants';
 import { isUniqueViolation } from '../common/utils/database';
 import { paginate } from '../common/utils/pagination';
-import { Role } from '../roles/entities/role.entity';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
-    @InjectRepository(Role)
-    private rolesRepository: Repository<Role>,
   ) {}
 
   async findAll(query: UsersQueryDto) {
@@ -37,7 +34,6 @@ export class UsersService {
 
     const qb = this.usersRepository
       .createQueryBuilder('user')
-      .leftJoinAndSelect('user.role', 'role')
       .skip((page - 1) * size)
       .take(size);
 
@@ -51,7 +47,7 @@ export class UsersService {
       qb.andWhere('user.deletionRequestedAt IS NOT NULL');
     }
 
-    qb.orderBy(sortBy === 'role' ? 'role.name' : `user.${sortBy}`, sortOrder);
+    qb.orderBy(`user.${sortBy}`, sortOrder);
 
     const [data, total] = await qb.getManyAndCount();
 
@@ -65,11 +61,6 @@ export class UsersService {
   }
 
   async create(dto: CreateUserDto) {
-    const role = await this.rolesRepository.findOne({
-      where: { id: dto.roleId },
-    });
-    if (!role) throw new NotFoundException('Role not found');
-
     const hashedPassword = await bcrypt.hash(dto.password, BCRYPT_SALT_ROUNDS);
 
     try {
@@ -79,7 +70,7 @@ export class UsersService {
         name: dto.name,
         organization: dto.organization ?? null,
         phoneNumber: dto.phoneNumber ?? null,
-        roleId: dto.roleId,
+        role: dto.role,
         isActive: dto.isActive ?? true,
         deactivatedAt: dto.isActive === false ? new Date() : null,
       });
@@ -98,14 +89,6 @@ export class UsersService {
 
   async update(id: string, dto: UpdateUserDto) {
     const user = await this.findOne(id);
-
-    if (dto.roleId && dto.roleId !== user.roleId) {
-      const role = await this.rolesRepository.findOne({
-        where: { id: dto.roleId },
-      });
-      if (!role) throw new NotFoundException('Role not found');
-      user.role = role;
-    }
 
     if (dto.isActive === true && !user.isActive) {
       user.deactivatedAt = null;

@@ -33,7 +33,6 @@ import {
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { Textarea } from '@e8ight/ui/components/ui/textarea';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
@@ -55,6 +54,9 @@ import {
   buildEntityPayload,
   entityIdPrefix,
 } from '@/app/(app)/service/entities/_utils/buildEntityPayload';
+import { RegionError } from '@/components/common/RegionError';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { DataModelGetResponse } from '@/apis/model';
 import type { ApiError } from '@/types/error';
@@ -131,7 +133,7 @@ function EntityCreateForm({ contextId, model, onDone }: EntityCreateFormProps) {
     handleSubmit,
     watch,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<EntityCreateFormValues>({
     resolver: zodResolver(entityCreateSchema),
     defaultValues: { idSuffix: '', attributes: toAttributeInputs(model) },
@@ -160,16 +162,15 @@ function EntityCreateForm({ contextId, model, onDone }: EntityCreateFormProps) {
           (error.response?.data as { message?: string } | undefined)?.message)
         : undefined;
       setError('root', {
-        message: detail ?? '엔티티 저장에 실패했습니다.',
+        message:
+          detail ?? '엔티티를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
       });
     }
   };
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit, () =>
-        toast.error('입력 항목을 확인해주세요.'),
-      )}
+      onSubmit={handleSubmit(onSubmit)}
       className="flex min-h-0 flex-1 flex-col gap-3"
     >
       <Alert variant="destructive">
@@ -332,15 +333,14 @@ function EntityCreateForm({ contextId, model, onDone }: EntityCreateFormProps) {
             닫기
           </Button>
         </DialogClose>
-        <Button
+        <PendingButton
           type="submit"
           variant="destructive"
-          disabled={isSubmitting || postEntity.isPending}
+          pending={postEntity.isPending}
         >
-          {postEntity.isPending && <Spinner className="size-4" />}
           <Database />
           실제 데이터로 저장
-        </Button>
+        </PendingButton>
       </DialogFooter>
     </form>
   );
@@ -357,29 +357,29 @@ function EntityCreateLoader({
 }) {
   const {
     data: model,
-    isPending,
-    isError,
-  } = useQuery({
-    ...modelQueries.detail(modelId),
-    retry: false,
-  });
+    error,
+    refetch,
+  } = useQuery(modelQueries.detail(modelId));
 
-  if (isPending) {
+  if (model) {
     return (
-      <div className="flex min-h-[240px] items-center justify-center">
-        <Spinner className="text-muted-foreground size-6" />
-      </div>
+      <EntityCreateForm contextId={contextId} model={model} onDone={onDone} />
     );
   }
-  if (isError || !model) {
+  if (error) {
     return (
-      <p className="text-destructive text-sm">
-        데이터 모델 &apos;{modelId}&apos;을 불러오지 못했습니다.
-      </p>
+      <RegionError
+        error={error}
+        onRetry={() => void refetch()}
+        title={`데이터 모델 '${modelId}'을 불러오지 못했습니다`}
+        className="min-h-[240px]"
+      />
     );
   }
   return (
-    <EntityCreateForm contextId={contextId} model={model} onDone={onDone} />
+    <div className="flex min-h-[240px] items-center justify-center">
+      <DelayedSpinner className="text-muted-foreground size-6" />
+    </div>
   );
 }
 

@@ -93,6 +93,7 @@ function ModelAside({ onOpenNewDataModel }: ModelAsideProps) {
         },
       ]}
       pagination={pagination}
+      stale={page !== deferredPage || debouncedWord !== deferredWord}
     />
   );
 }

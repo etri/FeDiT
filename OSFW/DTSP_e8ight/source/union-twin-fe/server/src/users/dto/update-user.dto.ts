@@ -1,11 +1,13 @@
 import {
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
   MinLength,
 } from 'class-validator';
+
+import { Role, RoleName } from '../../common/constants';
 
 export class UpdateUserDto {
   @IsOptional()
@@ -25,8 +27,8 @@ export class UpdateUserDto {
   phoneNumber?: string;
 
   @IsOptional()
-  @IsUUID()
-  roleId?: string;
+  @IsIn(Object.values(Role))
+  role?: RoleName;
 
   @IsOptional()
   @IsBoolean()

@@ -1,4 +1,4 @@
-import { ndxproClient } from '@/apis/client';
+import { bffClient } from '@/apis/client';
 
 import type {
   CreateFederatedTwinObjectPayload,
@@ -22,7 +22,7 @@ function ensureDtmetaSuccess(response: DtmetaResponse) {
 export const searchFederatedTwins = async (
   federatedTwinId?: string,
 ): Promise<FederatedTwinSearchResponse> => {
-  const { data } = await ndxproClient.get('/api/meta/digitalTwins/search', {
+  const { data } = await bffClient.get('/api/meta/digitalTwins/search', {
     params: {
       curPage: 1,
       pageListSize: FEDERATED_TWIN_PAGE_SIZE,
@@ -43,7 +43,7 @@ export const putFederatedTwinObjects = async ({
 }:
   | CreateFederatedTwinObjectPayload
   | UpdateFederatedTwinObjectSchemaPayload): Promise<FederatedTwinPutResponse> => {
-  const { data } = await ndxproClient.put(
+  const { data } = await bffClient.put(
     `/api/meta/digitalTwins/${federatedTwinId}`,
     { federatedDigitalTwinObjects },
   );

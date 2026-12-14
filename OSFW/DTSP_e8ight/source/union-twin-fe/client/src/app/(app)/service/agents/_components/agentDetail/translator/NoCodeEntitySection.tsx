@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 
 import { Badge } from '@e8ight/ui/components/ui/badge';
@@ -30,6 +30,8 @@ import {
   modelUrnPrefix,
   SPEC_VALUE_TYPES,
 } from '@/app/(app)/service/agents/_utils/translatorSpec';
+import { PendingButton } from '@/components/ui/PendingButton';
+import { getErrorStatus } from '@/lib/api-error';
 
 import type { TranslatorNoCodeFormValues } from '@/app/(app)/service/agents/_schemas/translatorNoCode.schema';
 import type { TranslatorEntitySpec } from '@/app/(app)/service/agents/_utils/translatorSpec';
@@ -88,8 +90,10 @@ export function NoCodeEntitySection({
     watch,
     setValue,
     getValues,
+    setError,
     formState: { errors },
   } = useFormContext<TranslatorNoCodeFormValues>();
+  const [isLoadingModel, setIsLoadingModel] = useState(false);
   const base = `entities.${index}` as const;
   const entityErrors = errors.entities?.[index];
   const {
@@ -113,21 +117,32 @@ export function NoCodeEntitySection({
   async function loadModelAttributes() {
     const modelType = getValues(`${base}.type`).trim();
     if (modelType === '') {
-      toast.warning('엔티티 Type을 먼저 입력하세요.');
+      setError(
+        `${base}.type`,
+        { message: '엔티티 Type을 먼저 입력하세요' },
+        { shouldFocus: true },
+      );
       return;
     }
+    setIsLoadingModel(true);
     try {
-      const model = await queryClient.fetchQuery({
-        ...modelQueries.detail(modelType),
-        retry: false,
-      });
+      const model = await queryClient.fetchQuery(
+        modelQueries.detail(modelType),
+      );
       replaceAttributes(modelAttributesToSpec(model));
       setValue(`${base}.entityId.prefix`, modelUrnPrefix(model.type));
       toast.success(
         `'${model.type}' 모델 속성 ${Object.keys(model.attributes).length}개를 불러왔습니다.`,
       );
-    } catch {
-      toast.error(`데이터 모델 '${modelType}'을 찾지 못했습니다.`);
+    } catch (error) {
+      setError(`${base}.type`, {
+        message:
+          getErrorStatus(error) === 404
+            ? `데이터 모델 '${modelType}'을 찾지 못했습니다. Type을 확인하세요`
+            : `데이터 모델 '${modelType}'을 불러오지 못했습니다. 잠시 후 다시 시도하세요`,
+      });
+    } finally {
+      setIsLoadingModel(false);
     }
   }
 
@@ -163,16 +178,17 @@ export function NoCodeEntitySection({
             </FieldLabel>
             <div className="flex gap-1.5">
               <Input id={`${id}-type`} {...register(`${base}.type`)} />
-              <Button
+              <PendingButton
                 type="button"
                 variant="outline"
                 size="icon"
                 aria-label="모델 속성 불러오기"
                 title="모델 속성 불러오기"
+                pending={isLoadingModel}
                 onClick={() => void loadModelAttributes()}
               >
                 <DatabaseZap />
-              </Button>
+              </PendingButton>
             </div>
             <FieldError errors={[entityErrors?.type]} />
           </Field>

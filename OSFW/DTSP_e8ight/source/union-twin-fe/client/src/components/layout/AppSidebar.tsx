@@ -374,8 +374,8 @@ function UserMenu({ user }: { user: UserProfile }) {
   const router = useRouter();
   const { state } = useSidebar();
   const logoutMutation = useLogoutMutation();
-  const isAdmin = user.role.name === 'ADMIN';
-  const roleLabel = isAdmin ? '관리자' : user.role.name;
+  const isAdmin = user.role === 'ADMIN';
+  const roleLabel = isAdmin ? '관리자' : user.role;
 
   async function handleLogout() {
     await logoutMutation.mutateAsync().catch(() => {});

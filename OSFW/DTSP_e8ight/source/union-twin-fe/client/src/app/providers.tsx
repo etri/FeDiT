@@ -1,28 +1,25 @@
 'use client';
 
 import { Toaster } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { TooltipProvider } from '@e8ight/ui/components/ui/tooltip';
 import { GlobalPortal } from '@e8ight/ui/contexts/GlobalPortal';
-import { DefaultProps, DefaultPropsProvider, Delay } from '@suspensive/react';
+import { DefaultProps, DefaultPropsProvider } from '@suspensive/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Agentation } from 'agentation';
 import { ThemeProvider, useTheme } from 'next-themes';
 import { OverlayProvider } from 'overlay-kit';
 
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
 import { getQueryClient } from '@/lib/get-query-client';
 
 const suspensiveDefaultProps = new DefaultProps({
   Suspense: {
     fallback: (
-      <Delay>
-        <div className="flex size-full items-center justify-center py-8">
-          <Spinner className="size-6" />
-        </div>
-      </Delay>
+      <div className="flex size-full items-center justify-center py-8">
+        <DelayedSpinner className="text-muted-foreground size-6" />
+      </div>
     ),
   },
-  Delay: { ms: 200 },
 });
 
 function ThemedToaster() {
@@ -32,6 +29,8 @@ function ThemedToaster() {
     <Toaster
       position="top-center"
       theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      duration={4000}
+      visibleToasts={1}
     />
   );
 }

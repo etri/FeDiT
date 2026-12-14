@@ -68,6 +68,21 @@ export async function proxyToUpstream(
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
 
+    if (upstream.status === 401) {
+      console.error(
+        `[proxy] ${request.method} ${url} rejected the server token`,
+      );
+      return NextResponse.json(
+        {
+          error: {
+            statusCode: 502,
+            message: 'Upstream rejected server credentials',
+          },
+        },
+        { status: 502 },
+      );
+    }
+
     const responseHeaders = new Headers(upstream.headers);
     STRIP_RESPONSE.forEach((header) => responseHeaders.delete(header));
 

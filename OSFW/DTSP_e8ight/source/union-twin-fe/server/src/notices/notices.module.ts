@@ -4,10 +4,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Notice } from './entities/notice.entity';
 import { NoticesController } from './notices.controller';
 import { NoticesService } from './notices.service';
-import { Board } from '../boards/entities/board.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Notice, Board])],
+  imports: [TypeOrmModule.forFeature([Notice])],
   controllers: [NoticesController],
   providers: [NoticesService],
 })

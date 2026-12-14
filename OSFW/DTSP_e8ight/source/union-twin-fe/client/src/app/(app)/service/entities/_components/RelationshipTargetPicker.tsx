@@ -23,13 +23,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { Check, ChevronsUpDown, Plus, X } from 'lucide-react';
 
 import { entityQueries } from '@/apis/entity';
 import { modelUrnToType } from '@/app/(app)/service/entities/_utils/buildEntityPayload';
+import { RegionError } from '@/components/common/RegionError';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
 
 const TARGET_PAGE_LIMIT = 100;
 
@@ -51,7 +52,7 @@ function TargetEntityList({
   selected: string[];
   onToggle: (entityId: string) => void;
 }) {
-  const { data, isPending, isError } = useInfiniteQuery({
+  const { data, error, refetch } = useInfiniteQuery({
     ...entityQueries.list({
       contextId,
       modelId: targetType,
@@ -63,18 +64,20 @@ function TargetEntityList({
         params: { type: targetType, limit: TARGET_PAGE_LIMIT },
       },
     }),
-    retry: false,
   });
 
-  if (isPending) {
-    return (
+  if (data === undefined) {
+    return error ? (
+      <RegionError
+        error={error}
+        onRetry={() => void refetch()}
+        title="엔티티 목록을 불러오지 못했습니다"
+      />
+    ) : (
       <div className="flex items-center justify-center p-4">
-        <Spinner className="text-muted-foreground size-4" />
+        <DelayedSpinner className="text-muted-foreground size-4" />
       </div>
     );
-  }
-  if (isError) {
-    return <CommandEmpty>엔티티 목록을 불러오지 못했습니다.</CommandEmpty>;
   }
   const entities = data.pages.flatMap((page) => page.entities);
   return (

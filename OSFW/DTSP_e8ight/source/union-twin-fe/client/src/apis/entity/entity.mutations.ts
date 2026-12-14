@@ -8,6 +8,7 @@ export function usePostEntityMutation() {
 
   return useMutation({
     mutationFn: postEntity,
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: entityKeys.all });
     },
