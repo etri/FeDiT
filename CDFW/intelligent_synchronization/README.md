@@ -40,7 +40,8 @@ flowchart LR
 합성 장면 파일을 브라우저 뷰어로 재생합니다. 자세한 내용은 [빠른 시작](docs/guide/01-quickstart.md)을 참고합니다.
 
 ```bash
-git clone --recurse-submodules <이 저장소 URL> DT_SERVER && cd DT_SERVER
+git clone --recurse-submodules https://github.com/etri/FeDiT.git
+cd FeDiT/CDFW/intelligent_synchronization
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e packages/dt_common -r apps/frontend_api/requirements.txt
 npm ci --prefix apps/frontend_api/web && npm run build --prefix apps/frontend_api/web
