@@ -76,6 +76,7 @@ function AttributeAside({
         onClick: onOpenAddAttributeSchema,
       }}
       pagination={pagination}
+      stale={page !== deferredPage || debouncedWord !== deferredWord}
     />
   );
 }

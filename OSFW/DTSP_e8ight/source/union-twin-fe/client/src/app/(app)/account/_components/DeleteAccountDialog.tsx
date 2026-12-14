@@ -13,13 +13,13 @@ import {
   DialogTitle,
 } from '@e8ight/ui/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@e8ight/ui/components/ui/field';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { overlay } from 'overlay-kit';
 import { z } from 'zod';
 
 import { useRequestAccountDeletionMutation } from '@/apis/auth';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+import { PendingButton } from '@/components/ui/PendingButton';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 
 const deleteAccountSchema = z.object({
@@ -77,17 +77,13 @@ function DeleteAccountForm({
             취소
           </Button>
         </DialogClose>
-        <Button
+        <PendingButton
           type="submit"
           variant="destructive"
-          disabled={requestDeletion.isPending}
+          pending={requestDeletion.isPending}
         >
-          {requestDeletion.isPending ? (
-            <Spinner className="size-4" />
-          ) : (
-            '탈퇴 요청'
-          )}
-        </Button>
+          탈퇴 요청
+        </PendingButton>
       </DialogFooter>
     </form>
   );

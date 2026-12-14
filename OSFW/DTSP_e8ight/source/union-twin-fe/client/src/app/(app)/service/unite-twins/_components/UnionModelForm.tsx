@@ -10,7 +10,6 @@ import type {
 } from 'react-hook-form';
 
 import { Badge } from '@e8ight/ui/components/ui/badge';
-import { Button } from '@e8ight/ui/components/ui/button';
 import { Card } from '@e8ight/ui/components/ui/card';
 import {
   Collapsible,
@@ -40,13 +39,12 @@ import {
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
 import { Separator } from '@e8ight/ui/components/ui/separator';
-import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { ChevronDown } from 'lucide-react';
 
 import { PropertyGroupSection } from '@/app/(app)/service/unite-twins/_components/PropertyGroupSection';
 import { SubjectsField } from '@/app/(app)/service/unite-twins/_components/SubjectsField';
 import { duplicatePropertyNames } from '@/app/(app)/service/unite-twins/_utils';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { FederatedDigitalTwinObject, FederatedTwin } from '@/apis/dtmeta';
 import type { UnionModelFormValues } from '@/app/(app)/service/unite-twins/_schemas/union-model.schema';
@@ -57,14 +55,6 @@ const FEDERATED_TWIN_PLACEHOLDER = {
   ready: '연합 디지털 트윈을 선택하세요',
 } as const;
 
-const FIELD_ORDER = [
-  'federatedTwinId',
-  'title',
-  'subjects',
-  'description',
-  'properties',
-] as const;
-
 function deepErrorMessage(error: unknown): string | undefined {
   if (!error || typeof error !== 'object') return undefined;
   if ('message' in error && typeof error.message === 'string') {
@@ -72,14 +62,6 @@ function deepErrorMessage(error: unknown): string | undefined {
   }
   for (const nested of Object.values(error)) {
     const message = deepErrorMessage(nested);
-    if (message) return message;
-  }
-  return undefined;
-}
-
-function firstErrorMessage(errors: FieldErrors<UnionModelFormValues>) {
-  for (const field of FIELD_ORDER) {
-    const message = deepErrorMessage(errors[field]);
     if (message) return message;
   }
   return undefined;
@@ -106,6 +88,7 @@ interface UnionModelFormProps {
   onRemoveProperty: (index: number) => void;
   errors: FieldErrors<UnionModelFormValues>;
   isSubmitting: boolean;
+  pendingDtoid: string | undefined;
 }
 
 export function UnionModelForm({
@@ -123,12 +106,14 @@ export function UnionModelForm({
   onRemoveProperty,
   errors,
   isSubmitting,
+  pendingDtoid,
 }: UnionModelFormProps) {
   const federatedTwinsStatus = federatedTwins.length === 0 ? 'empty' : 'ready';
 
   const canSelectFederatedTwin = federatedTwinsStatus === 'ready';
 
   const duplicateNames = duplicatePropertyNames(watch('properties'));
+  const propertiesError = deepErrorMessage(errors.properties);
 
   return (
     <Card className="min-h-0 min-w-0 flex-1 gap-0 py-0">
@@ -145,13 +130,7 @@ export function UnionModelForm({
       <Separator />
 
       <form
-        onSubmit={handleSubmit(onSubmit, (formErrors) =>
-          toast.error(
-            federatedTwinsStatus !== 'ready'
-              ? FEDERATED_TWIN_PLACEHOLDER[federatedTwinsStatus]
-              : (firstErrorMessage(formErrors) ?? '필수값을 확인해주세요'),
-          ),
-        )}
+        onSubmit={handleSubmit(onSubmit)}
         className="flex min-h-0 flex-1 flex-col"
       >
         <ScrollArea className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]>div]:!block">
@@ -247,6 +226,8 @@ export function UnionModelForm({
               )}
             </div>
 
+            {propertiesError && <FieldError>{propertiesError}</FieldError>}
+
             {duplicateNames.size > 0 && (
               <p className="text-muted-foreground text-xs">
                 이름이 겹치는 속성은 하나로 합쳐져 등록됩니다 (먼저 추가한
@@ -288,20 +269,20 @@ export function UnionModelForm({
 
         <Separator />
 
-        <div className="flex shrink-0 justify-end p-4">
-          <Button
+        <div className="flex shrink-0 items-center justify-end gap-3 p-4">
+          {pendingDtoid && (
+            <p className="text-muted-foreground mr-auto text-xs">
+              연합 객체 &apos;{pendingDtoid}&apos;는 이미 등록되어 있습니다.
+              다시 생성하면 같은 객체로 데이터 모델만 다시 만듭니다.
+            </p>
+          )}
+          <PendingButton
             type="submit"
-            disabled={isSubmitting || propertyFields.length === 0}
+            pending={isSubmitting}
+            disabled={propertyFields.length === 0}
           >
-            {isSubmitting ? (
-              <>
-                <Spinner className="size-4" />
-                생성 중...
-              </>
-            ) : (
-              '연합 트윈 모델 생성'
-            )}
-          </Button>
+            연합 트윈 모델 생성
+          </PendingButton>
         </div>
       </form>
     </Card>

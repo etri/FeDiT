@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Badge } from '@e8ight/ui/components/ui/badge';
 import { Button } from '@e8ight/ui/components/ui/button';
 import { openConfirmDialog } from '@e8ight/ui/components/ui/confirm-dialog';
+import { FieldError } from '@e8ight/ui/components/ui/field';
 import {
   ResizableHandle,
   ResizablePanel,
@@ -10,7 +11,6 @@ import {
 } from '@e8ight/ui/components/ui/resizable';
 import { ScrollArea } from '@e8ight/ui/components/ui/scroll-area';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useIsMobile } from '@e8ight/ui/hooks';
 import { CircleStop, Info, Play, RotateCw, ScrollText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -31,6 +31,7 @@ import {
   formatAgentIssues,
 } from '@/app/(app)/service/agents/_schemas/agent.schema';
 import { useAgentStore } from '@/app/(app)/service/agents/_stores/useAgentStore';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { Agent, AgentModel, AgentOperation } from '@/apis/agent';
 
@@ -44,6 +45,7 @@ function AgentInfo() {
 
   const [backupAgent, setBackupAgent] = useState<Agent | null>(null);
   const [backupModels, setBackupModels] = useState<AgentModel[] | null>(null);
+  const [saveAttempted, setSaveAttempted] = useState(false);
   const isMobile = useIsMobile();
 
   const router = useRouter();
@@ -52,20 +54,23 @@ function AgentInfo() {
   const operationMutation = usePatchAgentOperationMutation();
 
   const isRunning = agent.status === 'RUN' || agent.status === 'HANG';
+  const pendingOperation = operationMutation.isPending
+    ? operationMutation.variables.operation
+    : undefined;
+  const parsedAgent = agentSchema.safeParse(agent);
+  const validationError =
+    saveAttempted && !parsedAgent.success
+      ? formatAgentIssues(parsedAgent.error)
+      : undefined;
 
-  async function handleOperation(operation: AgentOperation) {
-    try {
-      await operationMutation.mutateAsync({
-        agentId: agent.id,
-        agentName: agent.name,
-        operation,
-      });
-      toast.success(`Agent ${operation} 요청이 완료되었습니다.`);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : `Agent ${operation} 실패`,
-      );
-    }
+  function handleOperation(operation: AgentOperation) {
+    operationMutation.mutate(
+      { agentId: agent.id, agentName: agent.name, operation },
+      {
+        onSuccess: () =>
+          toast.success(`Agent ${operation} 요청이 완료되었습니다.`),
+      },
+    );
   }
 
   const handleEditMode = () => {
@@ -82,6 +87,7 @@ function AgentInfo() {
   const exitEditMode = () => {
     setBackupAgent(null);
     setBackupModels(null);
+    setSaveAttempted(false);
     setAgentMode('read');
   };
 
@@ -96,9 +102,8 @@ function AgentInfo() {
   };
 
   const handleSave = async () => {
-    const result = agentSchema.safeParse(agent);
-    if (!result.success) {
-      toast.error(`Validation failed: ${formatAgentIssues(result.error)}`);
+    setSaveAttempted(true);
+    if (!parsedAgent.success) {
       return;
     }
     if (agent.isCustomConfig) {
@@ -112,18 +117,20 @@ function AgentInfo() {
       if (!confirmed) return;
     }
 
-    try {
-      await putAgentMutation.mutateAsync({
+    putAgentMutation.mutate(
+      {
         agentId: agent.id,
         agentName: agent.name,
         payload: { ...agent, isCustomTopic: true, models: agentModels },
         regenerateConfig: agent.isCustomConfig,
-      });
-      toast.success('Successfully updated.');
-      exitEditMode();
-    } catch {
-      toast.error('Failed to update agent.');
-    }
+      },
+      {
+        onSuccess: () => {
+          toast.success('Successfully updated.');
+          exitEditMode();
+        },
+      },
+    );
   };
 
   const handleDelete = async () => {
@@ -135,13 +142,12 @@ function AgentInfo() {
     if (!confirmed) {
       return;
     }
-    try {
-      await deleteAgentMutation.mutateAsync(agent.id);
-      toast.success('Successfully deleted.');
-      router.push('/service/agents');
-    } catch {
-      toast.error('Failed to delete agent.');
-    }
+    deleteAgentMutation.mutate(agent.id, {
+      onSuccess: () => {
+        toast.success('Successfully deleted.');
+        router.push('/service/agents');
+      },
+    });
   };
 
   return (
@@ -199,36 +205,39 @@ function AgentInfo() {
         <div className="flex items-center gap-2">
           {agentMode === 'read' && (
             <>
-              <Button
+              <PendingButton
                 variant="outline"
                 size="sm"
                 className="gap-1"
-                disabled={isRunning || operationMutation.isPending}
+                pending={pendingOperation === 'run'}
+                disabled={isRunning}
                 onClick={() => handleOperation('run')}
               >
                 <Play className="size-3.5" />
                 Start
-              </Button>
-              <Button
+              </PendingButton>
+              <PendingButton
                 variant="outline"
                 size="sm"
                 className="gap-1"
-                disabled={!isRunning || operationMutation.isPending}
+                pending={pendingOperation === 'stop'}
+                disabled={!isRunning || pendingOperation === 'rerun'}
                 onClick={() => handleOperation('stop')}
               >
                 <CircleStop className="size-3.5" />
                 Stop
-              </Button>
-              <Button
+              </PendingButton>
+              <PendingButton
                 variant="outline"
                 size="sm"
                 className="gap-1"
-                disabled={!isRunning || operationMutation.isPending}
+                pending={pendingOperation === 'rerun'}
+                disabled={!isRunning || pendingOperation === 'stop'}
                 onClick={() => handleOperation('rerun')}
               >
                 <RotateCw className="size-3.5" />
                 Restart
-              </Button>
+              </PendingButton>
               <Button
                 variant="outline"
                 size="sm"
@@ -237,7 +246,8 @@ function AgentInfo() {
                   void openLogDialog({
                     title: `${agent.name} Logs`,
                     modelTypes: agentModels.map((model) => model.modelType),
-                    options: agentQueries.logs(agent.id),
+                    options: (startLineNum) =>
+                      agentQueries.logs(agent.id, startLineNum),
                   })
                 }
               >
@@ -245,6 +255,9 @@ function AgentInfo() {
                 Logs
               </Button>
             </>
+          )}
+          {agentMode === 'edit' && validationError && (
+            <FieldError>{validationError}</FieldError>
           )}
         </div>
 
@@ -254,32 +267,25 @@ function AgentInfo() {
               <Button size="sm" variant="outline" onClick={handleCancelEdit}>
                 Cancel
               </Button>
-              <Button
+              <PendingButton
                 size="sm"
                 onClick={handleSave}
-                disabled={putAgentMutation.isPending}
+                pending={putAgentMutation.isPending}
               >
-                {putAgentMutation.isPending ? (
-                  <Spinner className="size-4" />
-                ) : (
-                  'Save Changes'
-                )}
-              </Button>
+                Save Changes
+              </PendingButton>
             </>
           ) : (
             <>
-              <Button
+              <PendingButton
                 variant="destructive"
                 size="sm"
                 onClick={handleDelete}
-                disabled={isRunning || deleteAgentMutation.isPending}
+                pending={deleteAgentMutation.isPending}
+                disabled={isRunning}
               >
-                {deleteAgentMutation.isPending ? (
-                  <Spinner className="size-4" />
-                ) : (
-                  'Delete'
-                )}
-              </Button>
+                Delete
+              </PendingButton>
               <Button size="sm" disabled={isRunning} onClick={handleEditMode}>
                 Edit Configuration
               </Button>

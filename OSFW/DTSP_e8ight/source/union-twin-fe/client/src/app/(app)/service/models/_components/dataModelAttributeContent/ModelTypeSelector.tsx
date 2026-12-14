@@ -16,7 +16,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@e8ight/ui/components/ui/popover';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useDebounce, useInfiniteScroll } from '@e8ight/ui/hooks';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
@@ -26,6 +25,8 @@ import Link from 'next/link';
 
 import { modelQueries } from '@/apis/model';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 import type { IDataModelListItem } from '@/apis/model/model.types';
 
@@ -99,7 +100,7 @@ function ModelTypeOptionList({
           })}
           <div ref={sentinelRef} className="flex min-h-4 justify-center py-1">
             {isFetchingNextPage ? (
-              <Spinner className="text-muted-foreground size-4" />
+              <DelayedSpinner className="text-muted-foreground size-4" />
             ) : null}
           </div>
         </CommandGroup>
@@ -162,21 +163,23 @@ function ModelTypeSelector({
                 value={search}
                 onValueChange={setSearch}
               />
-              <ErrorBoundary fallback={<QueryErrorFallback />}>
-                <Suspense
-                  fallback={
-                    <div className="flex justify-center py-6">
-                      <Spinner className="text-muted-foreground size-4" />
-                    </div>
-                  }
-                >
-                  <ModelTypeOptionList
-                    word={deferredWord}
-                    selected={value}
-                    onToggle={toggleModel}
-                  />
-                </Suspense>
-              </ErrorBoundary>
+              <StaleRegion stale={debouncedWord !== deferredWord}>
+                <ErrorBoundary fallback={<QueryErrorFallback />}>
+                  <Suspense
+                    fallback={
+                      <div className="flex justify-center py-6">
+                        <DelayedSpinner className="text-muted-foreground size-4" />
+                      </div>
+                    }
+                  >
+                    <ModelTypeOptionList
+                      word={deferredWord}
+                      selected={value}
+                      onToggle={toggleModel}
+                    />
+                  </Suspense>
+                </ErrorBoundary>
+              </StaleRegion>
             </Command>
           </PopoverContent>
         </Popover>

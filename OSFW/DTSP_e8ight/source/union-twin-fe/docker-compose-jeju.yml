@@ -42,7 +42,6 @@ services:
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_DATABASE=union_twin
-      - JWT_SECRET=${JWT_SECRET}
       - CORS_ORIGIN=https://service.fedit.or.kr
       - ADMIN_SEED_PASSWORD=${ADMIN_SEED_PASSWORD:-}
     networks:

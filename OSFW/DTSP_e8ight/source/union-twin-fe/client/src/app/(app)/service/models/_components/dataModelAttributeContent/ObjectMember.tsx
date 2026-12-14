@@ -20,11 +20,13 @@ import type {
 function ObjectMember({
   setMember,
   propValue,
+  frozen = false,
 }: {
   setMember: (value: Record<string, unknown>) => void;
   propValue: Record<string, unknown> | undefined;
+  frozen?: boolean;
 }) {
-  const editMode = useDataModelStore((s) => s.editMode);
+  const editMode = useDataModelStore((s) => s.editMode) && !frozen;
   const [modelSelected, setModelSelected] = useState<Array<string | undefined>>(
     [],
   );
@@ -118,6 +120,7 @@ function ObjectMember({
             id={e.id}
             value={e.value as DataModelAttribute}
             toggle={e.toggle}
+            frozen={frozen}
             open={() => open(modelSelected[1])}
             setAttributes={setMemberValue}
             modelSelected={modelSelected}

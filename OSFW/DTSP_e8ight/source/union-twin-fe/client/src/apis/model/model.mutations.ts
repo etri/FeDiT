@@ -9,11 +9,14 @@ import {
   putModel,
 } from '@/apis/model/modelApi';
 
-export function usePostModelMutation() {
+import type { MutationMeta } from '@tanstack/react-query';
+
+export function usePostModelMutation(options?: { meta?: MutationMeta }) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: postModelData,
+    meta: options?.meta,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: modelKeys.all });
     },
@@ -25,6 +28,7 @@ export function usePutModelMutation() {
 
   return useMutation({
     mutationFn: putModel,
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: modelKeys.all });
     },
@@ -36,6 +40,7 @@ export function useDeleteModelMutation() {
 
   return useMutation({
     mutationFn: deleteModel,
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: modelKeys.all });
     },
@@ -47,6 +52,7 @@ export function usePostModelVersionUpMutation() {
 
   return useMutation({
     mutationFn: postModelVersionUp,
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: modelKeys.all });
     },
@@ -58,6 +64,7 @@ export function usePutModelReadyMutation() {
 
   return useMutation({
     mutationFn: putIsReady,
+    meta: { silent: true },
     onSuccess: (_data, dataModelId) => {
       queryClient.invalidateQueries({ queryKey: modelKeys.all });
       queryClient.invalidateQueries({

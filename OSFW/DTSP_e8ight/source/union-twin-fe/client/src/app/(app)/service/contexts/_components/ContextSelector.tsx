@@ -23,7 +23,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@e8ight/ui/components/ui/item';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useDebounce, useInfiniteScroll } from '@e8ight/ui/hooks';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
@@ -31,6 +30,8 @@ import { Check, Database, PlusCircle, Search, SearchX } from 'lucide-react';
 
 import { modelQueries } from '@/apis/model';
 import { prependModel } from '@/app/(app)/service/contexts/_utils/modelList';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 import type { IDataModelListItem } from '@/apis/model/model.types';
 import type { ContextModel } from '@/types/context';
@@ -89,8 +90,9 @@ export function ContextSelector({
           <Search className="text-muted-foreground size-4" />
         </InputGroupAddon>
       </InputGroup>
-      <div
+      <StaleRegion
         ref={containerRef}
+        stale={normalizedSearchQuery !== deferredSearchQuery}
         className="max-h-[min(52vh,380px)] min-h-[11rem] flex-1 overflow-auto rounded-lg border"
       >
         <div className="px-3 py-2.5">
@@ -150,7 +152,7 @@ export function ContextSelector({
           {hasNextPage || isFetchingNextPage ? (
             <div ref={sentinelRef} className="flex justify-center pt-3 pb-1">
               {isFetchingNextPage && (
-                <Spinner className="text-muted-foreground size-4" />
+                <DelayedSpinner className="text-muted-foreground size-4" />
               )}
             </div>
           ) : null}
@@ -168,7 +170,7 @@ export function ContextSelector({
             </Empty>
           ) : null}
         </div>
-      </div>
+      </StaleRegion>
     </div>
   );
 }

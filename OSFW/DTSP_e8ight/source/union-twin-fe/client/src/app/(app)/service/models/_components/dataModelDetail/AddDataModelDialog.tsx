@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-} from '@e8ight/ui/components/ui/alert';
+import { Alert, AlertDescription } from '@e8ight/ui/components/ui/alert';
 import { Button } from '@e8ight/ui/components/ui/button';
 import {
   Dialog,
@@ -22,10 +18,9 @@ import {
   ResizablePanelGroup,
 } from '@e8ight/ui/components/ui/resizable';
 import { ScrollArea } from '@e8ight/ui/components/ui/scroll-area';
-import { toast } from '@e8ight/ui/components/ui/sonner';
 import { useIsMobile } from '@e8ight/ui/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { overlay } from 'overlay-kit';
 
 import DataModelAttribute from '@/app/(app)/service/models/_components/dataModelDetail/DataModelAttribute';
@@ -37,14 +32,9 @@ import {
   type DataModelFormValues,
 } from '@/app/(app)/service/models/_schemas/dataModel.schema';
 import { useDataModelStore } from '@/app/(app)/service/models/_stores/useDataModelStore';
+import { PendingButton } from '@/components/ui/PendingButton';
 
-function AddDataModelEditor({
-  errorMessage,
-  onClearError,
-}: {
-  errorMessage: string;
-  onClearError: () => void;
-}) {
+function AddDataModelEditor({ errorMessage }: { errorMessage: string }) {
   const modelSelected = useDataModelStore((s) => s.modelSelected);
   const setModelSelected = useDataModelStore((s) => s.setModelSelected);
   const isMobile = useIsMobile();
@@ -62,15 +52,6 @@ function AddDataModelEditor({
                 <Alert variant="destructive">
                   <AlertCircle className="size-4" />
                   <AlertDescription>{errorMessage}</AlertDescription>
-                  <AlertAction>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={onClearError}
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </AlertAction>
                 </Alert>
               )}
               <DataModelInfo EditableType />
@@ -129,8 +110,9 @@ function AddDataModelDialogBody({
     },
   });
 
-  const onSubmit = async (values: DataModelFormValues) => {
-    const result = await create(values);
+  const onSubmit = (values: DataModelFormValues) => {
+    setErrorMessage('');
+    const result = create(values);
     if (!result.ok) {
       setErrorMessage(result.message);
     }
@@ -140,15 +122,10 @@ function AddDataModelDialogBody({
     <FormProvider {...methods}>
       <form
         className="flex min-h-0 flex-1 flex-col"
-        onSubmit={methods.handleSubmit(onSubmit, () =>
-          toast.error('Please check the form fields.'),
-        )}
+        onSubmit={methods.handleSubmit(onSubmit)}
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <AddDataModelEditor
-            errorMessage={errorMessage}
-            onClearError={() => setErrorMessage('')}
-          />
+          <AddDataModelEditor errorMessage={errorMessage} />
         </div>
         <DialogFooter className="shrink-0">
           <DialogClose asChild>
@@ -161,9 +138,9 @@ function AddDataModelDialogBody({
               Cancel
             </Button>
           </DialogClose>
-          <Button type="submit" disabled={isCreating}>
-            {isCreating ? 'Creating...' : 'Create'}
-          </Button>
+          <PendingButton type="submit" pending={isCreating}>
+            Create
+          </PendingButton>
         </DialogFooter>
       </form>
     </FormProvider>

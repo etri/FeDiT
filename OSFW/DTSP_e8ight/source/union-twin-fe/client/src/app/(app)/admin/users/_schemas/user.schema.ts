@@ -12,7 +12,7 @@ export const createUserSchema = z.object({
   organization: z.string().optional(),
   customOrganization: z.string().optional(),
   phoneNumber: z.string().optional(),
-  roleId: z.string().min(1, '역할을 선택해주세요'),
+  role: z.enum(['ADMIN', 'VIEWER']),
   isActive: z.boolean(),
 });
 
@@ -21,7 +21,7 @@ export const editUserSchema = z.object({
   organization: z.string().optional(),
   customOrganization: z.string().optional(),
   phoneNumber: z.string().optional(),
-  roleId: z.string().min(1, '역할을 선택해주세요'),
+  role: z.enum(['ADMIN', 'VIEWER']),
 });
 
 export type CreateUserValues = z.infer<typeof createUserSchema>;

@@ -25,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
-import { toast } from '@e8ight/ui/components/ui/sonner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { overlay } from 'overlay-kit';
 import { z } from 'zod';
@@ -60,6 +59,7 @@ function DataModelMemberDialogBody({
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm<MemberFormValues>({
     resolver: zodResolver(memberSchema),
@@ -71,7 +71,7 @@ function DataModelMemberDialogBody({
   });
 
   const onSubmit = (data: MemberFormValues) => {
-    AddAttributeOrMemberHandle(
+    const reason = AddAttributeOrMemberHandle(
       owner,
       onClose,
       'objectMember',
@@ -79,6 +79,9 @@ function DataModelMemberDialogBody({
       state,
       setState,
     );
+    if (reason) {
+      setError('id', { message: reason });
+    }
   };
 
   return (
@@ -125,12 +128,7 @@ function DataModelMemberDialogBody({
             Close
           </Button>
         </DialogClose>
-        <Button
-          className="min-w-0 shrink"
-          onClick={handleSubmit(onSubmit, () =>
-            toast.error('Please check the form fields.'),
-          )}
-        >
+        <Button className="min-w-0 shrink" onClick={handleSubmit(onSubmit)}>
           {owner ? (
             <span className="truncate" title={owner}>
               Add child to {owner}

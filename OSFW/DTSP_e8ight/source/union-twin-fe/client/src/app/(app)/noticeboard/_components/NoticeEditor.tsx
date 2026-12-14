@@ -6,7 +6,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { Button } from '@e8ight/ui/components/ui/button';
 import { openConfirmDialog } from '@e8ight/ui/components/ui/confirm-dialog';
 import { Field, FieldError, FieldLabel } from '@e8ight/ui/components/ui/field';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -21,6 +20,7 @@ import {
   NOTICE_TITLE_MAX_LENGTH,
   noticeFormSchema,
 } from '@/app/(app)/noticeboard/_schemas/notice.schema';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { NoticeFormValues } from '@/app/(app)/noticeboard/_schemas/notice.schema';
 import type { Notice } from '@/types/noticeboard';
@@ -107,15 +107,9 @@ export function NoticeEditor({ notice }: NoticeEditorProps) {
             <span className="text-muted-foreground hidden text-xs sm:inline">
               {isEditing ? '수정 중' : '새 공지사항'}
             </span>
-            <Button type="submit" size="sm" disabled={isPending}>
-              {isPending ? (
-                <Spinner className="size-4" />
-              ) : isEditing ? (
-                '수정 완료'
-              ) : (
-                '게시하기'
-              )}
-            </Button>
+            <PendingButton type="submit" size="sm" pending={isPending}>
+              {isEditing ? '수정 완료' : '게시하기'}
+            </PendingButton>
           </div>
         </div>
       </div>

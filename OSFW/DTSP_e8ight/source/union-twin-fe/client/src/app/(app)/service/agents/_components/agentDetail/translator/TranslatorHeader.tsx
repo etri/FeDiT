@@ -1,5 +1,4 @@
 import { Badge } from '@e8ight/ui/components/ui/badge';
-import { Button } from '@e8ight/ui/components/ui/button';
 import { cn } from 'cn';
 import { ChevronDown, ChevronUp, CircleStop, Play } from 'lucide-react';
 
@@ -12,6 +11,7 @@ import {
   AGENT_STATUS_CLASS,
   AGENT_STATUS_VARIANT,
 } from '@/app/(app)/service/agents/_constants/agentStatus';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { TranslatorType } from '@/apis/translator/translator.types';
 
@@ -29,6 +29,9 @@ export function TranslatorHeader({
   onChangeTabToggle,
 }: TranslatorHeaderProps) {
   const patchTranslatorControlMutation = usePatchTranslatorControlMutation();
+  const pendingOperation = patchTranslatorControlMutation.isPending
+    ? patchTranslatorControlMutation.variables.payload.operation
+    : undefined;
 
   return (
     <div
@@ -65,47 +68,50 @@ export function TranslatorHeader({
       </span>
 
       {!isEdit && (
-        <div className="flex w-full shrink-0 items-center justify-end gap-1 sm:ml-auto sm:w-auto">
-          <Button
+        <div
+          className="flex w-full shrink-0 items-center justify-end gap-1 sm:ml-auto sm:w-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <PendingButton
             type="button"
             variant="outline"
             size="xs"
             className="gap-1"
+            pending={pendingOperation === 'run'}
             disabled={
-              patchTranslatorControlMutation.isPending ||
+              pendingOperation === 'stop' ||
               isTranslatorRunning(translator.status)
             }
-            onClick={(e) => {
-              e.stopPropagation();
-              void patchTranslatorControlMutation.mutateAsync({
+            onClick={() =>
+              patchTranslatorControlMutation.mutate({
                 translatorId: translator.id,
                 payload: { operation: 'run' },
-              });
-            }}
+              })
+            }
           >
             <Play className="size-3.5" />
             Start
-          </Button>
-          <Button
+          </PendingButton>
+          <PendingButton
             type="button"
             variant="outline"
             size="xs"
             className="gap-1"
+            pending={pendingOperation === 'stop'}
             disabled={
-              patchTranslatorControlMutation.isPending ||
+              pendingOperation === 'run' ||
               isTranslatorStopped(translator.status)
             }
-            onClick={(e) => {
-              e.stopPropagation();
-              void patchTranslatorControlMutation.mutateAsync({
+            onClick={() =>
+              patchTranslatorControlMutation.mutate({
                 translatorId: translator.id,
                 payload: { operation: 'stop' },
-              });
-            }}
+              })
+            }
           >
             <CircleStop className="size-3.5" />
             Stop
-          </Button>
+          </PendingButton>
         </div>
       )}
     </div>

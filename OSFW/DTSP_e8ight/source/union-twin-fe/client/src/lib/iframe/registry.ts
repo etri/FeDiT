@@ -6,6 +6,8 @@ const SWAGGER_SANDBOX = `${DEFAULT_SANDBOX} allow-popups`;
 const METADATA_SANDBOX = `${DEFAULT_SANDBOX} allow-modals`;
 const SIMULATION_SANDBOX = `${DEFAULT_SANDBOX} allow-popups allow-popups-to-escape-sandbox allow-modals`;
 const TRACKING_SANDBOX = `${DEFAULT_SANDBOX} allow-modals`;
+const CFD_SANDBOX = `${DEFAULT_SANDBOX} allow-downloads`;
+const PREDICTOR_SANDBOX = `${DEFAULT_SANDBOX} allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads`;
 
 const DEFAULT_REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
@@ -28,9 +30,9 @@ function defineApp(config: DefineAppInput): EmbeddedAppConfig {
   };
 }
 
-// 사내 서버 주소는 소스에 두지 않는다. viewer·predictor·docs* 는 런타임 설정(RuntimeConfig)의 URL로 덮어쓴다.
+// 사내 서버 주소는 소스에 두지 않는다. viewer·predictor 는 런타임 설정(VIEWER_APP_URL·PREDICTOR_URL)이 있으면 그 주소를 쓴다.
 const URLS = {
-  viewer: '',
+  viewer: 'https://viewer.fedit.or.kr/VIZWide3D/',
   demo: 'http://ec2-52-79-123-151.ap-northeast-2.compute.amazonaws.com/VIZWide3D/Demo_SmartCity/',
   docsJeju:
     'http://dev.jinwoosi.co.kr:8083/swagger-ui/index.html#/AirQuality/find_23',
@@ -43,9 +45,10 @@ const URLS = {
   metadataGraph: 'https://dtmeta.fedit.or.kr/loginpass?to=/meta/exmedatagraph',
   syncEngine: 'https://keti.fedit.or.kr',
   verification: 'https://dtag.fedit.or.kr',
-  serviceLogic: 'http://bigsoft.iptime.org:9900/keti',
+  serviceLogic: 'https://slct.k-sw.org/keti',
   predictor: '',
   simulation: 'https://simulation.fedit.or.kr/simulation/',
+  cfd: 'https://cfd.fedit.or.kr/',
   dataTracking: 'https://tracking.fedit.or.kr/data-tracking',
   dataTrackingList: 'https://tracking.fedit.or.kr/data-tracking-list',
 } as const;
@@ -118,13 +121,18 @@ const EMBEDDED_APPS: Record<EmbeddedAppId, EmbeddedAppConfig> = {
   }),
   predictor: defineApp({
     url: URLS.predictor,
-    sandbox: DEFAULT_SANDBOX,
+    sandbox: PREDICTOR_SANDBOX,
     errorTitle: '예측 도구를 불러올 수 없습니다',
   }),
   simulation: defineApp({
     url: URLS.simulation,
     sandbox: SIMULATION_SANDBOX,
     errorTitle: '시뮬레이션 도구를 불러올 수 없습니다',
+  }),
+  cfd: defineApp({
+    url: URLS.cfd,
+    sandbox: CFD_SANDBOX,
+    errorTitle: '물리 시뮬레이션 화면을 불러올 수 없습니다',
   }),
   dataTracking: defineApp({
     url: URLS.dataTracking,

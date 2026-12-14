@@ -5,11 +5,9 @@ import { User } from './entities/user.entity';
 import { AdminSeed } from './seeds/admin.seed';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
-import { Role } from '../roles/entities/role.entity';
-import { RolesModule } from '../roles/roles.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Role]), RolesModule],
+  imports: [TypeOrmModule.forFeature([User])],
   controllers: [UsersController],
   providers: [UsersService, AdminSeed],
 })

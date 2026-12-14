@@ -15,7 +15,8 @@ export const agentKeys = {
   list: (params: AgentListParams) => [...agentKeys.lists(), params] as const,
   details: () => [...agentKeys.all, 'detail'] as const,
   detail: (agentName: string) => [...agentKeys.details(), agentName] as const,
-  logs: (agentId: number) => [...agentKeys.all, 'logs', agentId] as const,
+  logs: (agentId: number, startLineNum?: number) =>
+    [...agentKeys.all, 'logs', agentId, startLineNum] as const,
   attributeSources: (agentId: number) =>
     [...agentKeys.all, 'attribute-sources', agentId] as const,
   attributeSourceList: (agentId: number, params: { modelType: string }) =>
@@ -34,10 +35,10 @@ export const agentQueries = {
       queryKey: agentKeys.detail(agentName),
       queryFn: () => getAgentDetail(agentName),
     }),
-  logs: (agentId: number) =>
+  logs: (agentId: number, startLineNum?: number) =>
     queryOptions({
-      queryKey: agentKeys.logs(agentId),
-      queryFn: () => getAgentLogs(agentId),
+      queryKey: agentKeys.logs(agentId, startLineNum),
+      queryFn: () => getAgentLogs(agentId, startLineNum),
     }),
   attributeSources: (agentId: number, params: { modelType: string }) =>
     queryOptions({

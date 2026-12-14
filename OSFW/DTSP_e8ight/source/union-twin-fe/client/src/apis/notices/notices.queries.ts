@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 
 import {
   getAdminNotices,
@@ -24,7 +24,6 @@ export const noticeQueries = {
     queryOptions({
       queryKey: noticeKeys.list(params),
       queryFn: () => getNotices(params),
-      placeholderData: keepPreviousData,
     }),
 
   detail: (id: string) =>

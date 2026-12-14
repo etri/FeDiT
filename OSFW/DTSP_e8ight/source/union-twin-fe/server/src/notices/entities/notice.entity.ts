@@ -8,7 +8,6 @@ import {
   JoinColumn,
 } from 'typeorm';
 
-import { Board } from '../../boards/entities/board.entity';
 import { User } from '../../users/entities/user.entity';
 
 @Entity('notices')
@@ -21,13 +20,6 @@ export class Notice {
 
   @Column({ type: 'text' })
   content: string;
-
-  @ManyToOne(() => Board, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'boardId' })
-  board: Board;
-
-  @Column()
-  boardId: string;
 
   @ManyToOne(() => User, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'authorId' })

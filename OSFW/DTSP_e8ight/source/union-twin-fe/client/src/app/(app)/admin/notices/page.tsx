@@ -57,7 +57,10 @@ export default async function AdminNoticesPage({
             </Link>
           </Button>
         </div>
-        <ErrorBoundary fallback={<QueryErrorFallback />}>
+        <ErrorBoundary
+          resetKeys={[JSON.stringify(params)]}
+          fallback={<QueryErrorFallback />}
+        >
           <Suspense fallback={<NoticesTableSkeleton />}>
             <NoticesAdminContent />
           </Suspense>

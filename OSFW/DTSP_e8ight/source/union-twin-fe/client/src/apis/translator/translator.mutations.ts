@@ -83,6 +83,7 @@ export function useTestTranslatorMutation() {
       translatorId: number;
       payload: TranslatorTestRequest;
     }) => postTranslatorTest(variables.translatorId, variables.payload),
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: translatorKeys.lists() });
     },

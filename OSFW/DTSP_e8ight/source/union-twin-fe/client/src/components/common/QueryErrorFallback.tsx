@@ -1,16 +1,9 @@
 'use client';
 
-import { Button } from '@e8ight/ui/components/ui/button';
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@e8ight/ui/components/ui/empty';
 import { useErrorBoundaryFallbackProps } from '@suspensive/react';
 import { useQueryErrorResetBoundary } from '@tanstack/react-query';
-import { cn } from 'cn';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+
+import { RegionError } from '@/components/common/RegionError';
 
 interface QueryErrorFallbackProps {
   title?: string;
@@ -18,10 +11,10 @@ interface QueryErrorFallbackProps {
 }
 
 export function QueryErrorFallback({
-  title = '데이터를 불러오지 못했습니다',
+  title,
   className,
 }: QueryErrorFallbackProps) {
-  const { reset } = useErrorBoundaryFallbackProps();
+  const { error, reset } = useErrorBoundaryFallbackProps();
   const { reset: resetQuery } = useQueryErrorResetBoundary();
 
   function handleRetry() {
@@ -30,17 +23,11 @@ export function QueryErrorFallback({
   }
 
   return (
-    <Empty className={cn('size-full', className)}>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <AlertTriangle className="text-destructive" />
-        </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-      </EmptyHeader>
-      <Button variant="outline" size="sm" onClick={handleRetry}>
-        <RefreshCw />
-        다시 시도
-      </Button>
-    </Empty>
+    <RegionError
+      error={error}
+      onRetry={handleRetry}
+      title={title}
+      className={className}
+    />
   );
 }

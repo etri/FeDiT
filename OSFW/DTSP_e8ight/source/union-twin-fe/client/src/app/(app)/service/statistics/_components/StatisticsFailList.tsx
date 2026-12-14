@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 
 import {
   Empty,
@@ -92,8 +92,10 @@ const columns = columnHelper.columns([
 ]);
 
 function StatisticsFailList() {
-  const date = useStatisticsStore((s) => s.currentDate);
-  const selectedItem = useStatisticsStore(useShallow((s) => s.selectedItems));
+  const date = useDeferredValue(useStatisticsStore((s) => s.currentDate));
+  const selectedItem = useDeferredValue(
+    useStatisticsStore(useShallow((s) => s.selectedItems)),
+  );
   const [search, setSearch] = useState('');
   const [cause, setCause] = useState(ALL_CAUSES);
 

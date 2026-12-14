@@ -1,4 +1,4 @@
-import { ndxproClient } from '@/apis/client';
+import { bffClient } from '@/apis/client';
 import { NDXPRO_API } from '@/apis/config';
 
 import type {
@@ -42,7 +42,7 @@ function contextFromLink(link: string) {
 export const getEntities = async (
   config: EntitiesRequestType,
 ): Promise<EntitiesResponseType> => {
-  const { data, headers } = await ndxproClient.get<BrokerProvidedEntity[]>(
+  const { data, headers } = await bffClient.get<BrokerProvidedEntity[]>(
     `${BROKER_ENTITIES}/provider`,
     { ...config, params: { ...config.params, options: 'count' } },
   );
@@ -61,7 +61,7 @@ export const getEntityDetail = async (
   entityId: string,
   config: EntityDetailRequestType,
 ): Promise<EntityDetailType> => {
-  const { data } = await ndxproClient.get<BrokerProvidedEntity>(
+  const { data } = await bffClient.get<BrokerProvidedEntity>(
     `${BROKER_ENTITIES}/provider/${encodeURIComponent(entityId)}`,
     config,
   );
@@ -71,7 +71,7 @@ export const getEntityDetail = async (
 export const getIotEntityHistory = async (
   config: EntityHistoryRequestType,
 ): Promise<EntityHistoryType> => {
-  const { data, headers } = await ndxproClient.get<BrokerHistoryItem[]>(
+  const { data, headers } = await bffClient.get<BrokerHistoryItem[]>(
     `${BROKER_ENTITIES}/iot/history`,
     { ...config, params: { ...config.params, options: 'count' } },
   );
@@ -94,7 +94,7 @@ export const getIotEntityDetail = async (
   historyId: string,
   config: EntityHistoryDetailRequestType,
 ): Promise<EntityHistoryDetailType> => {
-  const { data } = await ndxproClient.get<BrokerHistoryItem>(
+  const { data } = await bffClient.get<BrokerHistoryItem>(
     `${BROKER_ENTITIES}/iot/history/${historyId}`,
     config,
   );
@@ -102,6 +102,6 @@ export const getIotEntityDetail = async (
 };
 
 export const postEntity = async (entity: NGSILDType) => {
-  const { data } = await ndxproClient.post(BROKER_ENTITIES, entity);
+  const { data } = await bffClient.post(BROKER_ENTITIES, entity);
   return data;
 };

@@ -2,7 +2,6 @@
 
 import { useForm } from 'react-hook-form';
 
-import { Button } from '@e8ight/ui/components/ui/button';
 import {
   Field,
   FieldDescription,
@@ -12,7 +11,6 @@ import {
 } from '@e8ight/ui/components/ui/field';
 import { Input } from '@e8ight/ui/components/ui/input';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
 
@@ -21,6 +19,7 @@ import {
   profileSchema,
   type ProfileFormValues,
 } from '@/app/(app)/account/_schemas/profile.schema';
+import { PendingButton } from '@/components/ui/PendingButton';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 
 export function ProfileForm() {
@@ -92,13 +91,14 @@ export function ProfileForm() {
       </FieldGroup>
 
       <div className="flex justify-end">
-        <Button
+        <PendingButton
           type="submit"
-          disabled={!isDirty || updateProfile.isPending}
+          pending={updateProfile.isPending}
+          disabled={!isDirty}
           className="min-w-24"
         >
-          {updateProfile.isPending ? <Spinner className="size-4" /> : '저장'}
-        </Button>
+          저장
+        </PendingButton>
       </div>
     </form>
   );

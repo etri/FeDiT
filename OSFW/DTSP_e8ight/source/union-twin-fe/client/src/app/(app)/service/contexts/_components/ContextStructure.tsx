@@ -27,9 +27,6 @@ import { partitionContextModels } from '@/app/(app)/service/contexts/_utils/mode
 import type { CreateContextPayload, ContextModel } from '@/types/context';
 import type { ApiError } from '@/types/error';
 
-const DEFAULT_ERROR_MESSAGE =
-  'An error occurred. Please contact the development team.';
-
 const DEFAULT_CONTEXT_ENTRIES = {
   e8ight: 'https://e8ight-data-models/',
   common: 'https://e8ight-data-models/common/',
@@ -99,46 +96,46 @@ function ContextStructureInner({
   const watchedContextId = watch('contextId');
   const contextId = isCreate ? watchedContextId : (routeContextId ?? '');
 
-  const onClickCreateContext = handleSubmit(
-    (data) => {
-      const versionedUrl = makeVersionedContextId(data.contextId);
-      const reqBody: CreateContextPayload = {
-        url: versionedUrl,
-        version: 'v1.0.1',
-        defaultUrl: data.contextId,
-        '@context': DEFAULT_CONTEXT_ENTRIES,
-      };
-      const modelTitles = contextModelList
-        .filter((item) => item.type === 'Model')
-        .map((item) => item.title);
+  const onClickCreateContext = handleSubmit((data) => {
+    const versionedUrl = makeVersionedContextId(data.contextId);
+    const reqBody: CreateContextPayload = {
+      url: versionedUrl,
+      version: 'v1.0.1',
+      defaultUrl: data.contextId,
+      '@context': DEFAULT_CONTEXT_ENTRIES,
+    };
+    const modelTitles = contextModelList
+      .filter((item) => item.type === 'Model')
+      .map((item) => item.title);
 
-      createWithModelsMutation.mutate(
-        {
-          body: reqBody,
-          versionedUrl,
-          modelTitles,
+    createWithModelsMutation.mutate(
+      {
+        body: reqBody,
+        versionedUrl,
+        modelTitles,
+      },
+      {
+        onSuccess: () => {
+          setErrorText('');
+          toast.success('Created successfully.');
+          if (onCreated) {
+            onCreated(versionedUrl);
+            return;
+          }
+          router.replace(
+            `/service/contexts/${encodeURIComponent(versionedUrl)}`,
+          );
         },
-        {
-          onSuccess: () => {
-            setErrorText('');
-            toast.success('Created successfully.');
-            if (onCreated) {
-              onCreated(versionedUrl);
-              return;
-            }
-            router.replace(
-              `/service/contexts/${encodeURIComponent(versionedUrl)}`,
-            );
-          },
-          onError: (err: unknown) => {
-            inputRef.current?.focus();
-            setErrorText(getErrorDetail(err) ?? DEFAULT_ERROR_MESSAGE);
-          },
+        onError: (err: unknown) => {
+          inputRef.current?.focus();
+          setErrorText(
+            getErrorDetail(err) ??
+              'Could not create the context. Check the URI and try again.',
+          );
         },
-      );
-    },
-    () => toast.error('Please check the form fields.'),
-  );
+      },
+    );
+  });
 
   const onClickEditContext = () => {
     const currentTitles = partitionContextModels(contextModelList).models.map(
@@ -162,7 +159,10 @@ function ContextStructureInner({
           router.push(`/service/contexts/${encodeURIComponent(contextId)}`);
         },
         onError: (err: unknown) =>
-          setErrorText(getErrorDetail(err) ?? DEFAULT_ERROR_MESSAGE),
+          setErrorText(
+            getErrorDetail(err) ??
+              'Could not save the data model changes. Try again in a moment.',
+          ),
       },
     );
   };
@@ -188,7 +188,10 @@ function ContextStructureInner({
         router.replace('/service/contexts');
       },
       onError: (err: unknown) =>
-        setErrorText(getErrorDetail(err) ?? DEFAULT_ERROR_MESSAGE),
+        setErrorText(
+          getErrorDetail(err) ??
+            'Could not delete the context. Try again in a moment.',
+        ),
     });
   };
 
@@ -288,6 +291,9 @@ function ContextStructureInner({
             setIsEdit(true);
           }}
           onDelete={handleDelete}
+          isCreating={createWithModelsMutation.isPending}
+          isSaving={syncModelsMutation.isPending}
+          isDeleting={deleteContextMutation.isPending}
         />
       </div>
 

@@ -49,12 +49,14 @@ function DataModelAttributeContent({
   keyId,
   value,
   setValue,
+  frozen = false,
 }: {
   keyId: string;
   value: DataModelAttribute;
   setValue: (value: Partial<DataModelAttribute>) => void;
+  frozen?: boolean;
 }) {
-  const editMode = useDataModelStore((s) => s.editMode);
+  const editMode = useDataModelStore((s) => s.editMode) && !frozen;
   const handleEnumChange: Dispatch<SetStateAction<string[] | undefined>> = (
     v,
   ) => {
@@ -152,6 +154,7 @@ function DataModelAttributeContent({
             key={keyId}
             setMember={handleMemberChange}
             propValue={value.objectMember}
+            frozen={frozen}
           />
         </>
       )}

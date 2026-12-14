@@ -17,8 +17,6 @@ import {
   DialogTitle,
 } from '@e8ight/ui/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@e8ight/ui/components/ui/field';
-import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { Textarea } from '@e8ight/ui/components/ui/textarea';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
@@ -38,6 +36,9 @@ import {
   emptyEntitySpec,
   parseTranslatorCode,
 } from '@/app/(app)/service/agents/_utils/translatorSpec';
+import { RegionError } from '@/components/common/RegionError';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { getErrorStatus } from '@/lib/api-error';
 
 import type { DataModelGetResponse } from '@/apis/model';
 import type {
@@ -119,7 +120,6 @@ function NoCodeMappingBody({
     register,
     control,
     handleSubmit,
-    getValues,
     formState: { errors },
   } = methods;
   const { fields, append, remove } = useFieldArray({
@@ -131,25 +131,17 @@ function NoCodeMappingBody({
     onGenerate(generateTranslatorCode(toSpec(values), className));
   };
 
-  function handlePreview() {
-    const values = getValues();
-    const result = translatorNoCodeSchema.safeParse(values);
-    if (!result.success) {
-      toast.error(result.error.issues[0]?.message ?? '매핑을 확인해주세요.');
-      return;
-    }
+  const handlePreview = handleSubmit((values) => {
     void openTranslationPreviewDialog({
-      spec: toSpec(result.data),
+      spec: toSpec(values),
       sample: values.sampleJson,
     });
-  }
+  });
 
   return (
     <FormProvider {...methods}>
       <form
-        onSubmit={handleSubmit(onSubmit, () =>
-          toast.error('매핑 항목을 확인해주세요.'),
-        )}
+        onSubmit={handleSubmit(onSubmit)}
         className="flex min-h-0 flex-1 flex-col gap-3"
       >
         {parsed.warnings.length > 0 && (
@@ -242,16 +234,28 @@ function NoCodeMappingLoader({
   modelType,
   ...props
 }: Omit<NoCodeMappingBodyProps, 'model'>) {
-  const { data: model, isPending } = useQuery({
-    ...modelQueries.detail(modelType),
-    retry: false,
-  });
+  const {
+    data: model,
+    isPending,
+    error,
+    refetch,
+  } = useQuery(modelQueries.detail(modelType));
 
   if (isPending) {
     return (
       <div className="flex min-h-[320px] items-center justify-center">
-        <Spinner className="text-muted-foreground size-6" />
+        <DelayedSpinner className="text-muted-foreground size-6" />
       </div>
+    );
+  }
+  if (model === undefined && getErrorStatus(error) !== 404) {
+    return (
+      <RegionError
+        error={error}
+        onRetry={() => void refetch()}
+        title={`데이터 모델 '${modelType}'을 불러오지 못했습니다`}
+        className="min-h-[320px]"
+      />
     );
   }
   return <NoCodeMappingBody modelType={modelType} model={model} {...props} />;

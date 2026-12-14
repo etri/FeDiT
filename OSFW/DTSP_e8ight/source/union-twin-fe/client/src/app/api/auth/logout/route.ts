@@ -1,17 +1,21 @@
 import { NextResponse } from 'next/server';
 
-import { clearAuthCookies, getAccessToken, bffUrl } from '@/lib/auth-cookies';
+import {
+  clearSessionCookie,
+  getSessionToken,
+  bffUrl,
+} from '@/lib/auth-cookies';
 
 export async function POST() {
-  const accessToken = await getAccessToken();
+  const sessionToken = await getSessionToken();
 
-  if (accessToken) {
+  if (sessionToken) {
     try {
       const res = await fetch(bffUrl('/auth/logout'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
+          Authorization: `Bearer ${sessionToken}`,
         },
       });
       if (!res.ok) {
@@ -22,7 +26,7 @@ export async function POST() {
     }
   }
 
-  await clearAuthCookies();
+  await clearSessionCookie();
 
   return NextResponse.json({ data: null });
 }

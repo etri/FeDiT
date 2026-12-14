@@ -11,8 +11,6 @@ import {
   DialogTitle,
 } from '@e8ight/ui/components/ui/dialog';
 import { Field, FieldLabel } from '@e8ight/ui/components/ui/field';
-import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { Textarea } from '@e8ight/ui/components/ui/textarea';
 import Editor from '@monaco-editor/react';
 import { Eye } from 'lucide-react';
@@ -20,6 +18,8 @@ import { Eye } from 'lucide-react';
 import { useCompileTranslatorMutation } from '@/apis/translator';
 import { openTranslationPreviewDialog } from '@/app/(app)/service/agents/_components/agentDetail/translator/TranslationPreviewDialog';
 import { parseTranslatorCode } from '@/app/(app)/service/agents/_utils/translatorSpec';
+import { PendingButton } from '@/components/ui/PendingButton';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 import type {
   TranslatorCompileRequest,
@@ -38,7 +38,8 @@ const COMPILE_RESULT_MESSAGES: Record<
 };
 
 const DEFAULT_COMPILE_MESSAGE = {
-  text: 'Error. Please contact the developer.',
+  className: 'text-destructive',
+  text: 'Compile ended with an unexpected exit code. Check the error output.',
 };
 
 function CompileResultMessage({ exitCode }: { exitCode: number }) {
@@ -74,33 +75,29 @@ function CodeEditorPopup({
   const [responseText, setResponseText] = useState('');
   const compileTranslatorMutation = useCompileTranslatorMutation();
 
-  const onCompileButtonEvent = async () => {
-    try {
-      const payload: TranslatorCompileRequest = {
-        name: translateName,
-        translateCode,
-      };
-      const data = await compileTranslatorMutation.mutateAsync(payload);
-      setCompileResult(data);
+  const onCompileButtonEvent = () => {
+    const payload: TranslatorCompileRequest = {
+      name: translateName,
+      translateCode,
+    };
+    compileTranslatorMutation.mutate(payload, {
+      onSuccess: (data) => {
+        setCompileResult(data);
 
-      const responseText =
-        data.exitCode === 0
-          ? data.output
-          : `${data.output}\n// ==============================|| Error Message ||============================== //\n\n${data.error}`;
+        const responseText =
+          data.exitCode === 0
+            ? data.output
+            : `${data.output}\n// ==============================|| Error Message ||============================== //\n\n${data.error}`;
 
-      setResponseText(responseText);
+        setResponseText(responseText);
 
-      if (data.exitCode === 0) {
-        onSuccessCompile();
-      } else {
-        onFailCompile();
-      }
-    } catch (error) {
-      toast.error(
-        'An error has occurred. Please contact the development team.',
-      );
-      console.error(error);
-    }
+        if (data.exitCode === 0) {
+          onSuccessCompile();
+        } else {
+          onFailCompile();
+        }
+      },
+    });
   };
 
   const openPreview = () => {
@@ -136,13 +133,9 @@ function CodeEditorPopup({
                   </span>
                 )}
               </FieldLabel>
-              {compileTranslatorMutation.isPending ? (
-                <div className="flex h-full min-h-[240px] w-full items-center justify-center">
-                  <Spinner className="size-6" />
-                </div>
-              ) : (
+              <StaleRegion stale={compileTranslatorMutation.isPending}>
                 <Textarea rows={10} value={responseText} readOnly />
-              )}
+              </StaleRegion>
             </Field>
           </div>
         </div>
@@ -161,9 +154,13 @@ function CodeEditorPopup({
               Close
             </Button>
           </DialogClose>
-          <Button type="button" onClick={onCompileButtonEvent}>
+          <PendingButton
+            type="button"
+            onClick={onCompileButtonEvent}
+            pending={compileTranslatorMutation.isPending}
+          >
             Compile
-          </Button>
+          </PendingButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

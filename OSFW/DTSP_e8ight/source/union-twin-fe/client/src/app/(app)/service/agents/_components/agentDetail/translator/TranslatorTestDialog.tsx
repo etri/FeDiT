@@ -16,13 +16,14 @@ import {
   DialogTitle,
 } from '@e8ight/ui/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@e8ight/ui/components/ui/field';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { Textarea } from '@e8ight/ui/components/ui/textarea';
 import axios from 'axios';
 import { AlertTriangle, CheckCircle2, Play } from 'lucide-react';
 import { overlay } from 'overlay-kit';
 
 import { useTestTranslatorMutation } from '@/apis/translator';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { TranslatorTestResponse } from '@/apis/translator';
 import type { ApiError } from '@/types/error';
@@ -105,7 +106,7 @@ function TranslatorTestBody({ translatorId }: TranslatorTestBodyProps) {
           <FieldLabel>변환 결과 (첫 번째 엔티티)</FieldLabel>
           <pre className="bg-muted/40 border-border min-h-[calc(16lh+1rem)] overflow-auto rounded-md border p-3 font-mono text-xs leading-5 whitespace-pre">
             {testMutation.isPending ? (
-              <Spinner className="size-6" />
+              <DelayedSpinner className="size-6" />
             ) : response?.result != null ? (
               JSON.stringify(response.result, null, 2)
             ) : (
@@ -130,14 +131,14 @@ function TranslatorTestBody({ translatorId }: TranslatorTestBodyProps) {
             닫기
           </Button>
         </DialogClose>
-        <Button
+        <PendingButton
           type="button"
           onClick={handleRun}
-          disabled={testMutation.isPending}
+          pending={testMutation.isPending}
         >
-          {testMutation.isPending ? <Spinner className="size-4" /> : <Play />}
+          <Play />
           실행
-        </Button>
+        </PendingButton>
       </DialogFooter>
     </>
   );

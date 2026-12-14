@@ -68,7 +68,7 @@ pnpm start        # 빌드 결과 실행
 
 ```
 src/
-├── middleware.ts         # same-origin 게이트(api/*), 인증 리다이렉트, access 만료 시 인라인 refresh
+├── middleware.ts         # same-origin 게이트(api/*), 세션 쿠키 기준 인증 리다이렉트
 ├── app/
 │   ├── layout.tsx        # 루트 레이아웃 (html lang="ko", light 테마)
 │   ├── providers.tsx     # 'use client' 경계: QueryClient, overlay, toaster
@@ -76,16 +76,16 @@ src/
 │   ├── (app)/            # 보호 라우트: home, admin, noticeboard, service/* 등
 │   └── api/              # BFF Route Handler (proxyToBff / proxyToUpstream)
 ├── apis/                 # axios 클라이언트 + React Query 팩토리 (도메인별)
-│   ├── client.ts         # ndxproClient + bffClient(401-refresh 인터셉터)
+│   ├── client.ts         # bffClient(401 시 /signin 이동 인터셉터)
 │   ├── config.ts         # ndxpro/viewer/dtmeta/fdt-sync 경로 상수
 │   └── {domain}/         # {domain}Api.ts, {domain}.queries.ts, {domain}.mutations.ts, {domain}.types.ts, index.ts
 ├── components/           # 공유 UI: embedded/(외부 앱 iframe), layout/(앱 셸), ui/
 ├── hooks/                # 공유 훅 (useCartPostMessage, useIframeMessage 등)
 ├── lib/
-│   ├── auth-cookies.ts   # 쿠키 set/get, bffUrl(), requireSessionCookies(), refreshAccessToken()
+│   ├── auth-cookies.ts   # session 쿠키 set/get, bffUrl(), isSessionValid(), requireSession()
 │   ├── auth-errors.ts    # errorCode → 한국어 문구 변환
 │   ├── bff-fetch.ts      # SSR fetch 헬퍼 (401 시 /signin redirect)
-│   ├── proxy-to-bff.ts   # Route Handler용 BFF 헬퍼 (Bearer JWT 전달, 401 JSON 반환)
+│   ├── proxy-to-bff.ts   # Route Handler용 BFF 헬퍼 (세션 토큰을 Bearer로 전달, 401 JSON 반환)
 │   ├── proxy-to-upstream.ts # ndxpro/viewer passthrough 프록시 (쿠키 제거)
 │   ├── revalidation-tags.ts # Next.js fetch 캐시 태그 상수 (notices)
 │   ├── service-api-config.ts # ndxpro base URL + 토큰 로더
@@ -111,8 +111,8 @@ src/
 브라우저는 어떤 백엔드 토큰도 직접 들고 있지 않는다. 모든 백엔드 호출은
 `src/app/api/**`의 Route Handler를 거치며, 두 종류의 헬퍼로 나뉜다.
 
-- **`proxyToBff()`** — 자체 NestJS 서버용. HttpOnly 쿠키의 access 토큰을 읽어
-  `Authorization: Bearer <jwt>`로 변환해 전달하고, 성공 시 필요한 fetch 캐시 태그
+- **`proxyToBff()`** — 자체 NestJS 서버용. HttpOnly `session` 쿠키의 세션 토큰을 읽어
+  `Authorization: Bearer <token>`으로 변환해 전달하고, 성공 시 필요한 fetch 캐시 태그
   (`notices`)를 무효화한다. 쿠키가 없으면 401 JSON을 반환한다.
 - **`proxyToUpstream()`** — ndxpro/viewer 업스트림용 passthrough 프록시.
   요청 쿠키를 제거한 뒤 전달한다.
@@ -124,17 +124,17 @@ SSR(RSC) 페이지가 직접 NestJS를 호출할 때는 `src/lib/bff-fetch.ts`�
 
 | 표면          | 진입 경로                      | 클라이언트     | 인증                                   |
 | ------------- | ------------------------------ | -------------- | -------------------------------------- |
-| 자체 BFF      | `/api/auth`, `/api/admin`, `/api/notices` 등 | `bffClient`    | 쿠키 → BFF가 Bearer JWT로 중계         |
-| 업스트림 데이터 | `/api/ndxpro/*`, `/api/viewer/*`, `/api/dtmeta/*`, `/api/fdt-sync/*` | `ndxproClient` | 프록시가 서버사이드에서 토큰 부착 |
+| 자체 BFF      | `/api/auth`, `/api/admin`, `/api/notices` 등 | `bffClient`    | 쿠키 → BFF가 Bearer 세션 토큰으로 중계 |
+| 업스트림 데이터 | `/api/ndxpro/*`, `/api/viewer/*`, `/api/dtmeta/*`, `/api/fdt-sync/*` | `bffClient`    | 프록시가 서버사이드에서 토큰 부착 |
 | 임베디드 외부 앱 | `<EmbeddedApp appId="…">`     | iframe 직접 로드 | 자식 앱 자체 세션 (프록시 없음)        |
 
-- `bffClient`는 401 응답에 대해 `/api/auth/refresh`를 한 번 시도하는 인터셉터를
-  갖는다(동시 401은 단일 refresh로 dog-pile 방지). 업스트림 표면 호출은
-  `ndxproClient`로 나가 이 인터셉터를 타지 않는다 — 이쪽의 401은 "세션 없음"을
-  뜻하며 refresh 대상이 아니다.
+- `bffClient`는 401 응답을 받으면 브라우저를 `/signin`으로 보낸 뒤 에러를 다시 던진다.
+  예외는 `INVALID_CURRENT_PASSWORD`(비밀번호 재확인 실패)로, 세션은 살아 있으므로
+  이동하지 않는다. 업스트림 표면 호출도 `bffClient`로 나가지만, 프록시가 업스트림의 401을
+  502로 바꿔 돌려주므로 서버 토큰이 만료돼도 로그인 화면으로 이동하지 않는다.
 - 업스트림 프록시 4개는 모두 `[...path]` catch-all Route Handler이고,
-  `requireSessionCookies()`로 **세션 쿠키 존재 여부만** 게이트한다(accessToken 또는
-  refreshToken 중 하나라도 있으면 통과). JWT 자체는 검증하지 않는다. 허용 메서드는
+  `requireSession()`으로 게이트한다. 쿠키의 세션 토큰으로 NestJS `/auth/me`를 호출해
+  살아 있는 세션일 때만 통과시키고, 아니면 401 JSON을 반환한다. 허용 메서드는
   핸들러가 export하는 것만이다 — `/api/ndxpro`는 GET/POST/PUT/PATCH/DELETE,
   `/api/viewer`는 GET/POST, `/api/dtmeta`는 GET/PUT, `/api/fdt-sync`는 GET.
 - 프록시가 붙이는 토큰: `/api/ndxpro`는 `NDXPRO_TOKEN`, `/api/dtmeta`는 `DTMETA_TOKEN`,
@@ -144,17 +144,19 @@ SSR(RSC) 페이지가 직접 NestJS를 호출할 때는 `src/lib/bff-fetch.ts`�
 
 ### 인증
 
-- **쿠키:** `accessToken`(15분), `refreshToken`(7일). 둘 다 HttpOnly,
-  `sameSite: lax`. `secure`는 `COOKIE_SECURE`가 설정돼 있으면 그 값을, 없으면
+- **쿠키:** `session` 하나(30일). 값은 NestJS가 발급한 불투명 세션 토큰이고,
+  만료는 서버가 판단한다(7일, 요청이 있으면 연장). HttpOnly, `sameSite: lax`.
+  `secure`는 `COOKIE_SECURE`가 설정돼 있으면 그 값을, 없으면
   `NODE_ENV === 'production'`을 따른다.
 - **미들웨어:** `/api/*`에 대해서는 비안전 메서드의 same-origin을 강제하고,
-  페이지 라우트에 대해서는 인증 리다이렉트를 수행한다. access가 만료됐고
-  refresh가 있으면 미들웨어가 인라인으로 토큰을 갱신해 새 쿠키를 심는다.
-- **register:** `/api/auth/register` Route Handler가 NestJS 응답에서
-  access/refresh 토큰을 꺼내 쿠키로 심고, 클라이언트에는 `{ data: null }`을
-  반환한다(`authApi.register()`는 void).
+  페이지 라우트에 대해서는 인증 리다이렉트를 수행한다. 쿠키가 없으면 `/signin`으로
+  보낸다. `/signin`·`/signup`에 쿠키가 있으면 세션을 확인해 살아 있으면 `/`로 보내고,
+  죽었으면 쿠키를 지우고 페이지를 그대로 보여준다.
+- **login / register:** 로그인 server action과 `/api/auth/register` Route Handler가
+  NestJS 응답의 `sessionToken`을 쿠키로 심는다. register는 클라이언트에
+  `{ data: null }`을 반환한다(`authApi.register()`는 void).
 
-토큰 회전, 로그아웃, 비밀번호 변경, 다중 기기 로그인의 서버 쪽 규칙은
+세션 만료, 로그아웃, 비밀번호 변경, 다중 기기 로그인의 서버 쪽 규칙은
 `../server/README.md`의 인증 / 인가 절에 있다.
 
 ---

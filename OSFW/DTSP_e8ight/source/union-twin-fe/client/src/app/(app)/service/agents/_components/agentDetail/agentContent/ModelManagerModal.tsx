@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Badge } from '@e8ight/ui/components/ui/badge';
 import { Button } from '@e8ight/ui/components/ui/button';
@@ -33,8 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
-import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
@@ -42,6 +40,8 @@ import { X } from 'lucide-react';
 import { contextQueries } from '@/apis/context';
 import { useAgentStore } from '@/app/(app)/service/agents/_stores/useAgentStore';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 import type { AgentModel } from '@/apis/agent';
 
@@ -57,17 +57,26 @@ interface ModelManagerBodyProps {
 interface ModelOptionsProps {
   selectedContext: string;
   previewModels: AgentModel[];
+  stale: boolean;
   onAdd: (modelType: string) => void;
 }
 
-function ModelOptionsPlaceholder() {
+function ModelOptionsPlaceholder({ loading }: { loading: boolean }) {
   return (
     <>
       <Field className="min-w-0">
         <FieldLabel>Data Model</FieldLabel>
         <Select disabled>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="No models available" />
+            <SelectValue
+              placeholder={
+                loading ? (
+                  <DelayedSpinner className="size-4" />
+                ) : (
+                  'No models available'
+                )
+              }
+            />
           </SelectTrigger>
         </Select>
       </Field>
@@ -81,6 +90,7 @@ function ModelOptionsPlaceholder() {
 function ModelOptions({
   selectedContext,
   previewModels,
+  stale,
   onAdd,
 }: ModelOptionsProps) {
   const [selectedModel, setSelectedModel] = useState('');
@@ -107,37 +117,35 @@ function ModelOptions({
 
   const isAddDisabled = dataModelList.length === 0;
 
-  const handleAdd = () => {
-    if (!selectedModel) {
-      toast.warning('No selectable models available.');
-      return;
-    }
-    onAdd(selectedModel);
-  };
-
   return (
     <>
-      <Field className="min-w-0">
-        <FieldLabel>Data Model</FieldLabel>
-        <Select
-          value={selectedModel}
-          onValueChange={setSelectedModel}
-          disabled={isAddDisabled}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="No models available" />
-          </SelectTrigger>
-          <SelectContent>
-            {dataModelList.map((item) => (
-              <SelectItem key={item} value={item}>
-                {item}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+      <StaleRegion stale={stale} className="min-w-0">
+        <Field>
+          <FieldLabel>Data Model</FieldLabel>
+          <Select
+            value={selectedModel}
+            onValueChange={setSelectedModel}
+            disabled={isAddDisabled}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="No models available" />
+            </SelectTrigger>
+            <SelectContent>
+              {dataModelList.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </StaleRegion>
 
-      <Button size="sm" onClick={handleAdd} disabled={isAddDisabled}>
+      <Button
+        size="sm"
+        onClick={() => onAdd(selectedModel)}
+        disabled={!selectedModel || stale}
+      >
         Add
       </Button>
     </>
@@ -153,6 +161,7 @@ function ModelManagerBody({ onClose }: ModelManagerBodyProps) {
   ]);
 
   const [selectedContext, setSelectedContext] = useState('');
+  const deferredContext = useDeferredValue(selectedContext);
   const voneInitRef = useRef(false);
 
   const { data: contextVersionInfoList } = useSuspenseQuery(
@@ -219,16 +228,17 @@ function ModelManagerBody({ onClose }: ModelManagerBodyProps) {
               </Select>
             </Field>
 
-            {selectedContext ? (
-              <Suspense fallback={<ModelOptionsPlaceholder />}>
+            {deferredContext ? (
+              <Suspense fallback={<ModelOptionsPlaceholder loading />}>
                 <ModelOptions
-                  selectedContext={selectedContext}
+                  selectedContext={deferredContext}
                   previewModels={previewModels}
+                  stale={selectedContext !== deferredContext}
                   onAdd={handleAddToPreview}
                 />
               </Suspense>
             ) : (
-              <ModelOptionsPlaceholder />
+              <ModelOptionsPlaceholder loading={selectedContext !== ''} />
             )}
           </div>
         </div>
@@ -329,7 +339,7 @@ function ModelManagerModal({ open, onClose }: ModelManagerModalProps) {
           <Suspense
             fallback={
               <div className="flex min-h-[200px] items-center justify-center">
-                <Spinner className="text-muted-foreground size-6" />
+                <DelayedSpinner className="text-muted-foreground size-6" />
               </div>
             }
           >

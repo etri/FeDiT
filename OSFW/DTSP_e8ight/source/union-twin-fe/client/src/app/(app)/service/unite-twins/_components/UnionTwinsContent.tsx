@@ -27,6 +27,7 @@ import {
   extractCreatedDtoid,
   extractPropertiesFromSchema,
 } from '@/app/(app)/service/unite-twins/_utils';
+import { getErrorMessage } from '@/lib/api-error';
 import { useMetadataCartStore } from '@/stores/useMetadataCartStore';
 
 import type { DataModelAttribute, DataModelRequestPayload } from '@/apis/model';
@@ -69,6 +70,7 @@ export function UnionTwinsContent() {
   );
   const createFederatedTwinObject = useCreateFederatedTwinObjectMutation();
   const postModel = usePostModelMutation();
+  const postChildModel = usePostModelMutation({ meta: { silent: true } });
 
   useEffect(() => {
     setIsHydrated(true);
@@ -162,12 +164,9 @@ export function UnionTwinsContent() {
       return;
     }
 
-    const extracted = extractPropertiesFromSchema(item.schema, item.id);
-    if (extracted.length === 0) {
-      toast.error(`'${item.name || item.title}'에 추출할 속성이 없습니다.`);
-      return;
-    }
-    extracted.forEach((property) => append(property));
+    extractPropertiesFromSchema(item.schema, item.id).forEach((property) =>
+      append(property),
+    );
     if (!dirtyFields.title) {
       const newCount = appliedSchemaIds.size + 1;
       setValue(
@@ -232,10 +231,7 @@ export function UnionTwinsContent() {
       try {
         response =
           await createFederatedTwinObject.mutateAsync(federatedPayload);
-      } catch (error) {
-        toast.error(
-          `연합 객체(KETI) 등록에 실패했습니다. (${toErrorDetail(error)})`,
-        );
+      } catch {
         return;
       }
       try {
@@ -255,13 +251,25 @@ export function UnionTwinsContent() {
       childModels,
       namespaces,
     );
-    const retryHint = `연합 객체 '${dtoid}'는 등록되어 있으니 다시 '생성'을 누르면 같은 객체로 데이터 모델만 다시 생성합니다.`;
+    const results = await Promise.allSettled(
+      childModels.map((child) => postChildModel.mutateAsync(child)),
+    );
+    const failure = results.find(
+      (result): result is PromiseRejectedResult =>
+        result.status === 'rejected' && !isDuplicateError(result.reason),
+    );
+    if (failure) {
+      toast.error(
+        `원본 객체의 데이터 모델 생성에 실패했습니다. (${getErrorMessage(failure.reason) ?? '알 수 없는 오류'})`,
+      );
+      return;
+    }
 
     try {
       await Promise.all(
-        childModels.map((child) =>
-          postModel.mutateAsync(child).catch(async (error) => {
-            if (!isDuplicateError(error)) throw error;
+        childModels
+          .filter((_, index) => results[index].status === 'rejected')
+          .map(async (child) => {
             const existing = await queryClient.fetchQuery(
               modelQueries.detail(child.type),
             );
@@ -274,21 +282,17 @@ export function UnionTwinsContent() {
               );
             }
           }),
-        ),
       );
     } catch (error) {
       toast.error(
-        `원본 객체의 데이터 모델 생성에 실패했습니다. ${retryHint} (${toErrorDetail(error)})`,
+        `원본 객체의 데이터 모델 생성에 실패했습니다. (${toErrorDetail(error)})`,
       );
       return;
     }
 
     try {
       await postModel.mutateAsync(parentModel);
-    } catch (error) {
-      toast.error(
-        `데이터 모델 '${parentModel.type}' 생성에 실패했습니다. ${retryHint} (${toErrorDetail(error)})`,
-      );
+    } catch {
       return;
     }
 
@@ -322,6 +326,11 @@ export function UnionTwinsContent() {
         onRemoveProperty={removeProperty}
         errors={errors}
         isSubmitting={isSubmitting}
+        pendingDtoid={
+          pendingObject?.federatedTwinId === watch('federatedTwinId')
+            ? pendingObject.dtoid
+            : undefined
+        }
       />
     </div>
   );

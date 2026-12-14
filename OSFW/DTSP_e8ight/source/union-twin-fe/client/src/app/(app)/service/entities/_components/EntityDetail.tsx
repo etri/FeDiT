@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 
-import { toast } from '@e8ight/ui/components/ui/sonner';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
 
 import { AttributeDetailSkeleton } from '@/app/(app)/service/entities/_components/AttributeDetailSkeleton';
@@ -53,14 +52,6 @@ function EntityDetail({
         <ErrorBoundary
           resetKeys={[param.entityId, param.historyId]}
           fallback={<QueryErrorFallback />}
-          onError={() => {
-            const detailId = param.entityId;
-            if (!detailId) {
-              return;
-            }
-            toast.error(`Failed to retrieve Entity - entity id: ${detailId}`);
-            removeEntityTabList(detailId);
-          }}
         >
           <Suspense fallback={<AttributeDetailSkeleton />}>
             <AttributeInfo appendEntityTabList={appendEntityTabList} />

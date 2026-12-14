@@ -1,14 +1,14 @@
 import {
   IsBoolean,
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
   MinLength,
 } from 'class-validator';
 
-import { MAX_PASSWORD_BYTES } from '../../common/constants';
+import { MAX_PASSWORD_BYTES, Role, RoleName } from '../../common/constants';
 import { MaxByteLength } from '../../common/validators/max-byte-length.validator';
 
 export class CreateUserDto {
@@ -35,8 +35,8 @@ export class CreateUserDto {
   @MaxLength(30)
   phoneNumber?: string | null;
 
-  @IsUUID()
-  roleId: string;
+  @IsIn(Object.values(Role))
+  role: RoleName;
 
   @IsOptional()
   @IsBoolean()

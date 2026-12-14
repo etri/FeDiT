@@ -1,4 +1,4 @@
-export type RoleName = 'ADMIN' | 'EDITOR' | 'VIEWER';
+export type RoleName = 'ADMIN' | 'VIEWER';
 
 export interface RegisterPayload {
   email: string;
@@ -14,10 +14,7 @@ export interface UserProfile {
   name: string;
   organization: string | null;
   phoneNumber: string | null;
-  role: {
-    id: string;
-    name: RoleName;
-  };
+  role: RoleName;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

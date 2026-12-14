@@ -91,7 +91,7 @@ cp bundle.env.example bundle.env      # 레지스트리 계정 입력
 | `HOST` | 플랫폼이 설치되는 서버 IP | `220.124.222.90` |
 | `PUBLIC_URL` | 브라우저로 접속할 주소 | `http://220.124.222.90` 또는 `https://service.fedit.or.kr` |
 | `REPO` | 데이터·로그 저장 경로 | `/data/ndxpro` |
-| `LOGSTASH_URL` `ZIPKIN_URL`<br>`DTMETA_API_URL` `FDT_SYNC_API_URL`<br>`FDT_SYNC_KAFKA_URL` `TRACKING_URL` | 외부 연동 주소 (2세부 메타데이터 · 동기화 엔진 · 동기화 Kafka · 트래킹 화면) | 안 쓰면 비워 둔다 |
+| `LOGSTASH_URL` `ZIPKIN_URL`<br>`DTMETA_API_URL` `FDT_SYNC_API_URL`<br>`FDT_SYNC_KAFKA_URL` `TRACKING_URL`<br>`VIEWER_APP_URL` `PREDICTOR_URL` | 외부 연동 주소 (2세부 메타데이터 · 동기화 엔진 · 동기화 Kafka · 트래킹 화면 · 3D 뷰어 · 예측 매니저) | 안 쓰면 비워 둔다 |
 
 ### 어떻게 고치는가
 

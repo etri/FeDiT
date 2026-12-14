@@ -20,9 +20,7 @@ export function useCreateUserMutation() {
       queryClient.invalidateQueries({ queryKey: adminKeys.users() });
       toast.success('사용자가 생성되었습니다');
     },
-    onError: () => {
-      toast.error('사용자 생성에 실패했습니다');
-    },
+    meta: { errorMessage: '사용자 생성에 실패했습니다' },
   });
 }
 
@@ -36,9 +34,7 @@ export function useUpdateUserMutation() {
       queryClient.invalidateQueries({ queryKey: adminKeys.users() });
       toast.success('사용자 정보가 수정되었습니다');
     },
-    onError: () => {
-      toast.error('사용자 수정에 실패했습니다');
-    },
+    meta: { errorMessage: '사용자 수정에 실패했습니다' },
   });
 }
 
@@ -51,9 +47,7 @@ export function useDeactivateUserMutation() {
       queryClient.invalidateQueries({ queryKey: adminKeys.users() });
       toast.success('사용자가 비활성화되었습니다');
     },
-    onError: () => {
-      toast.error('사용자 비활성화에 실패했습니다');
-    },
+    meta: { errorMessage: '사용자 비활성화에 실패했습니다' },
   });
 }
 
@@ -66,9 +60,7 @@ export function useHardDeleteUserMutation() {
       queryClient.invalidateQueries({ queryKey: adminKeys.users() });
       toast.success('사용자가 영구 삭제되었습니다');
     },
-    onError: () => {
-      toast.error('사용자 삭제에 실패했습니다');
-    },
+    meta: { errorMessage: '사용자 삭제에 실패했습니다' },
   });
 }
 
@@ -81,9 +73,7 @@ export function useApproveAccountDeletionMutation() {
       queryClient.invalidateQueries({ queryKey: adminKeys.users() });
       toast.success('탈퇴가 승인되어 회원 정보가 영구 삭제되었습니다');
     },
-    onError: () => {
-      toast.error('탈퇴 승인에 실패했습니다');
-    },
+    meta: { errorMessage: '탈퇴 승인에 실패했습니다' },
   });
 }
 
@@ -96,8 +86,6 @@ export function useRejectAccountDeletionMutation() {
       queryClient.invalidateQueries({ queryKey: adminKeys.users() });
       toast.success('탈퇴 요청이 거부되어 계정이 복구되었습니다');
     },
-    onError: () => {
-      toast.error('탈퇴 거부에 실패했습니다');
-    },
+    meta: { errorMessage: '탈퇴 거부에 실패했습니다' },
   });
 }

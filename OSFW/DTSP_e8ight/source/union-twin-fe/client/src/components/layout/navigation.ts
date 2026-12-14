@@ -1,14 +1,12 @@
 import {
   Activity,
   Box,
-  Boxes,
   ChartBar,
   Cog,
   Combine,
   Component,
   Database,
   Eye,
-  FileCode,
   GitBranch,
   GitFork,
   Layers,
@@ -65,7 +63,11 @@ const workspaceNavigation: NavigationItem[] = [
     title: '서비스 디스크립션 도구',
     icon: Wrench,
     items: [
-      { title: '단일 트윈 통합', icon: Combine, href: '/service/unite-twins' },
+      {
+        title: '연합트윈 객체 생성',
+        icon: Combine,
+        href: '/service/unite-twins',
+      },
       { title: '속성 관리', icon: Tag, href: '/service/attributes' },
       { title: '데이터 모델링', icon: Component, href: '/service/models' },
       { title: '컨텍스트', icon: Layers, href: '/service/contexts' },
@@ -97,17 +99,7 @@ const analyticsNavigation: NavigationItem[] = [
 ];
 
 const developerNavigation: NavigationItem[] = [
-  {
-    title: 'API 문서',
-    icon: FileCode,
-    items: [
-      { title: '데이터 모델 API', href: '/docs/data-model' },
-      { title: '데이터 조회 API', href: '/docs/entity' },
-      { title: '제주시 공기질 API', href: '/docs/jeju' },
-    ],
-  },
   { title: 'GitHub', icon: GitFork, href: '/github' },
-  { title: '3D 뷰어 데모', icon: Boxes, href: '/demo' },
 ];
 
 export const adminNavigation: NavigationItem[] = [

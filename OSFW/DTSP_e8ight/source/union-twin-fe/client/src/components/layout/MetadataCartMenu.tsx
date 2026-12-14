@@ -131,7 +131,7 @@ export function MetadataCartMenu() {
             className="mt-2 w-full gap-2"
           >
             <Link href="/service/unite-twins" onClick={() => setOpen(false)}>
-              단일 트윈 통합으로 이동
+              연합트윈 객체 생성으로 이동
               <ArrowRight className="size-3.5" />
             </Link>
           </Button>

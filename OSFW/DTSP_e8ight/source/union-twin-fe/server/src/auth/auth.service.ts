@@ -5,26 +5,24 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { Repository } from 'typeorm';
+import { LessThan, Repository } from 'typeorm';
 
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RequestAccountDeletionDto } from './dto/request-account-deletion.dto';
 import { UpdateMeDto } from './dto/update-me.dto';
-import { RefreshToken } from './entities/refresh-token.entity';
+import { Session } from './entities/session.entity';
 import { BCRYPT_SALT_ROUNDS, Role } from '../common/constants';
 import { isUniqueViolation } from '../common/utils/database';
-import { Role as RoleEntity } from '../roles/entities/role.entity';
 import { User } from '../users/entities/user.entity';
 
-const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_RENEW_BELOW_MS = 6 * 24 * 60 * 60 * 1000;
 
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
   randomBytes(32).toString('hex'),
@@ -40,23 +38,11 @@ export class AuthService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
-    @InjectRepository(RefreshToken)
-    private refreshTokenRepository: Repository<RefreshToken>,
-    @InjectRepository(RoleEntity)
-    private rolesRepository: Repository<RoleEntity>,
-    private jwtService: JwtService,
+    @InjectRepository(Session)
+    private sessionsRepository: Repository<Session>,
   ) {}
 
   async register(dto: RegisterDto) {
-    const viewerRole = await this.rolesRepository.findOne({
-      where: { name: Role.VIEWER },
-    });
-    if (!viewerRole) {
-      throw new InternalServerErrorException(
-        'Default VIEWER role not found. Run seeds first.',
-      );
-    }
-
     const hashedPassword = await bcrypt.hash(dto.password, BCRYPT_SALT_ROUNDS);
 
     try {
@@ -66,13 +52,9 @@ export class AuthService {
         name: dto.name,
         organization: dto.organization ?? null,
         phoneNumber: dto.phoneNumber ?? null,
-        roleId: viewerRole.id,
+        isActive: false,
       });
-      const savedUser = await this.usersRepository.save(user);
-      const fullUser = await this.usersRepository.findOneOrFail({
-        where: { id: savedUser.id },
-      });
-      return this.generateTokens(fullUser);
+      await this.usersRepository.save(user);
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new ConflictException({
@@ -89,15 +71,11 @@ export class AuthService {
       where: { email: dto.email },
       select: {
         id: true,
-        email: true,
         password: true,
-        name: true,
         isActive: true,
+        deactivatedAt: true,
         deletionRequestedAt: true,
-        roleId: true,
-        passwordChangedAt: true,
       },
-      relations: { role: true },
     });
 
     const passwordMatch = await bcrypt.compare(
@@ -119,56 +97,60 @@ export class AuthService {
           message: 'Account deletion has been requested',
         });
       }
+      if (!user.deactivatedAt) {
+        throw new UnauthorizedException({
+          errorCode: 'ACCOUNT_PENDING_APPROVAL',
+          message: 'Account is waiting for administrator approval',
+        });
+      }
       throw new UnauthorizedException({
         errorCode: 'ACCOUNT_DEACTIVATED',
         message: 'Account is deactivated',
       });
     }
 
-    return this.generateTokens(user);
+    return this.createSession(user.id);
   }
 
-  async refresh(refreshToken: string) {
-    const tokenHash = hashToken(refreshToken);
+  async validateSession(token: string | undefined) {
+    const session = token
+      ? await this.sessionsRepository.findOne({
+          where: { tokenHash: hashToken(token) },
+          relations: { user: true },
+        })
+      : null;
 
-    const { raw } = await this.refreshTokenRepository
-      .createQueryBuilder()
-      .update(RefreshToken)
-      .set({ isRevoked: true })
-      .where('"tokenHash" = :tokenHash', { tokenHash })
-      .andWhere('"isRevoked" = false')
-      .andWhere('"expiresAt" > now()')
-      .returning('*')
-      .execute();
-
-    const storedToken: RefreshToken | undefined = (raw as RefreshToken[])[0];
-
-    if (!storedToken) {
+    const now = Date.now();
+    if (!session || session.expiresAt.getTime() <= now) {
       throw new UnauthorizedException({
-        errorCode: 'INVALID_REFRESH_TOKEN',
-        message: 'Invalid or expired refresh token',
+        errorCode: 'INVALID_SESSION',
+        message: 'Invalid or expired session',
       });
     }
 
-    const user = await this.usersRepository.findOne({
-      where: { id: storedToken.userId },
-    });
-
-    if (!user || !user.isActive) {
+    if (!session.user.isActive) {
       throw new UnauthorizedException({
-        errorCode: 'INVALID_REFRESH_TOKEN',
-        message: 'Invalid or expired refresh token',
+        errorCode: 'ACCOUNT_DEACTIVATED',
+        message: 'Account is deactivated',
       });
     }
 
-    return this.generateTokens(user);
+    if (session.expiresAt.getTime() - now < SESSION_RENEW_BELOW_MS) {
+      await this.sessionsRepository.update(
+        { id: session.id },
+        { expiresAt: new Date(now + SESSION_TTL_MS) },
+      );
+    }
+
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      role: session.user.role,
+    };
   }
 
   async logout(userId: string) {
-    await this.refreshTokenRepository.update(
-      { userId, isRevoked: false },
-      { isRevoked: true },
-    );
+    await this.sessionsRepository.delete({ userId });
   }
 
   async getProfile(userId: string) {
@@ -208,7 +190,7 @@ export class AuthService {
       user.password,
     );
     if (!passwordMatch) {
-      throw new UnauthorizedException({
+      throw new BadRequestException({
         errorCode: 'INVALID_CURRENT_PASSWORD',
         message: 'Current password is incorrect',
       });
@@ -222,19 +204,18 @@ export class AuthService {
     await this.logout(userId);
     await this.usersRepository.update(
       { id: userId },
-      { password: hashedPassword, passwordChangedAt: new Date() },
+      { password: hashedPassword },
     );
   }
 
   async requestAccountDeletion(userId: string, dto: RequestAccountDeletionDto) {
     const user = await this.usersRepository.findOne({
       where: { id: userId },
-      select: { id: true, password: true },
-      relations: { role: true },
+      select: { id: true, password: true, role: true },
     });
     if (!user) throw new UnauthorizedException();
 
-    if (user.role?.name === Role.ADMIN) {
+    if (user.role === Role.ADMIN) {
       throw new ForbiddenException({
         errorCode: 'ADMIN_CANNOT_REQUEST_DELETION',
         message: 'Admin accounts cannot request deletion',
@@ -243,7 +224,7 @@ export class AuthService {
 
     const passwordMatch = await bcrypt.compare(dto.password, user.password);
     if (!passwordMatch) {
-      throw new UnauthorizedException({
+      throw new BadRequestException({
         errorCode: 'INVALID_CURRENT_PASSWORD',
         message: 'Current password is incorrect',
       });
@@ -257,44 +238,22 @@ export class AuthService {
     );
   }
 
-  private async generateTokens(user: User) {
-    const payload = {
-      sub: user.id,
-      email: user.email,
-      role: user.role?.name,
-      pwd_iat: user.passwordChangedAt?.getTime() ?? 0,
-    };
+  private async createSession(userId: string) {
+    await this.sessionsRepository.delete({
+      userId,
+      expiresAt: LessThan(new Date()),
+    });
 
-    const accessToken = this.jwtService.sign(payload);
+    const sessionToken = randomBytes(48).toString('base64url');
 
-    const refreshToken = randomBytes(48).toString('base64url');
-
-    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-
-    await this.refreshTokenRepository
-      .createQueryBuilder()
-      .delete()
-      .where('userId = :userId', { userId: user.id })
-      .andWhere('expiresAt < now()')
-      .execute();
-
-    await this.refreshTokenRepository.save(
-      this.refreshTokenRepository.create({
-        tokenHash: hashToken(refreshToken),
-        userId: user.id,
-        expiresAt,
+    await this.sessionsRepository.save(
+      this.sessionsRepository.create({
+        tokenHash: hashToken(sessionToken),
+        userId,
+        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       }),
     );
 
-    return {
-      accessToken,
-      refreshToken,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role?.name,
-      },
-    };
+    return { sessionToken };
   }
 }

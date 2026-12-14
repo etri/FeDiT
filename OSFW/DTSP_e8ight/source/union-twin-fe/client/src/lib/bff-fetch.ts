@@ -2,18 +2,18 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 
-import { getAccessToken, bffUrl } from '@/lib/auth-cookies';
+import { getSessionToken, bffUrl } from '@/lib/auth-cookies';
 
 export async function fetchBff(path: string, init: RequestInit = {}) {
-  const accessToken = await getAccessToken();
-  if (!accessToken) redirect('/signin');
+  const sessionToken = await getSessionToken();
+  if (!sessionToken) redirect('/signin');
 
   const res = await fetch(bffUrl(path), {
     cache: 'no-store',
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: `Bearer ${sessionToken}`,
       ...(init.headers as Record<string, string> | undefined),
     },
   });

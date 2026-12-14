@@ -30,7 +30,6 @@ import {
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useDebounce, useInfiniteScroll } from '@e8ight/ui/hooks';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
 import {
@@ -44,6 +43,9 @@ import { overlay } from 'overlay-kit';
 import { attributeQueries } from '@/apis/attribute';
 import { modelQueries } from '@/apis/model';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { PendingButton } from '@/components/ui/PendingButton';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 import { getAttributeTypeBadgeStyle } from '@/constants/attributeTypeBadge';
 import { GEO_PROPERTY_VALUE_TYPES } from '@/constants/dataModelValueTypes';
 
@@ -110,7 +112,7 @@ async function buildDataModelAttribute(
 function AttributeListFallback() {
   return (
     <div className="flex flex-1 items-center justify-center p-8">
-      <Spinner className="text-muted-foreground size-6" />
+      <DelayedSpinner className="text-muted-foreground size-6" />
     </div>
   );
 }
@@ -150,58 +152,66 @@ function AttributeCatalogList({
     .filter((attribute) => !hiddenAttributeIds.includes(attribute.id));
 
   return (
-    <CommandList ref={containerRef} className="max-h-none min-h-0 flex-1">
-      {attributes.length === 0 ? (
-        <CommandEmpty>No attributes found.</CommandEmpty>
-      ) : (
-        <CommandGroup>
-          {attributes.map((attribute) => {
-            const isLocked = lockedAttributeIds.includes(attribute.id);
-            const isChecked =
-              isLocked || selectedAttributeIds.includes(attribute.id);
+    <StaleRegion
+      stale={searchWord !== deferredSearchWord}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <CommandList ref={containerRef} className="max-h-none min-h-0 flex-1">
+        {attributes.length === 0 ? (
+          <CommandEmpty>No attributes found.</CommandEmpty>
+        ) : (
+          <CommandGroup>
+            {attributes.map((attribute) => {
+              const isLocked = lockedAttributeIds.includes(attribute.id);
+              const isChecked =
+                isLocked || selectedAttributeIds.includes(attribute.id);
 
-            return (
-              <CommandItem
-                key={attribute.id}
-                value={attribute.id}
-                disabled={isLocked}
-                onSelect={() => onToggle(attribute.id)}
-                className={cn('gap-2', isLocked && 'opacity-50')}
-              >
-                <Checkbox
-                  checked={isChecked}
+              return (
+                <CommandItem
+                  key={attribute.id}
+                  value={attribute.id}
                   disabled={isLocked}
-                  tabIndex={-1}
-                  className="pointer-events-none shrink-0"
-                />
-                <span className="min-w-0 flex-1 truncate" title={attribute.id}>
-                  {attribute.id}
-                </span>
-                {attribute.attributeType && (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      'shrink-0',
-                      getAttributeTypeBadgeStyle(attribute.attributeType),
-                    )}
+                  onSelect={() => onToggle(attribute.id)}
+                  className={cn('gap-2', isLocked && 'opacity-50')}
+                >
+                  <Checkbox
+                    checked={isChecked}
+                    disabled={isLocked}
+                    tabIndex={-1}
+                    className="pointer-events-none shrink-0"
+                  />
+                  <span
+                    className="min-w-0 flex-1 truncate"
+                    title={attribute.id}
                   >
-                    {attribute.attributeType}
-                  </Badge>
-                )}
-                <span className="text-muted-foreground shrink-0 text-xs">
-                  {attribute.valueType ?? attribute.type}
-                </span>
-              </CommandItem>
-            );
-          })}
-          <div ref={sentinelRef} className="flex min-h-4 justify-center py-1">
-            {isFetchingNextPage ? (
-              <Spinner className="text-muted-foreground size-4" />
-            ) : null}
-          </div>
-        </CommandGroup>
-      )}
-    </CommandList>
+                    {attribute.id}
+                  </span>
+                  {attribute.attributeType && (
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        'shrink-0',
+                        getAttributeTypeBadgeStyle(attribute.attributeType),
+                      )}
+                    >
+                      {attribute.attributeType}
+                    </Badge>
+                  )}
+                  <span className="text-muted-foreground shrink-0 text-xs">
+                    {attribute.valueType ?? attribute.type}
+                  </span>
+                </CommandItem>
+              );
+            })}
+            <div ref={sentinelRef} className="flex min-h-4 justify-center py-1">
+              {isFetchingNextPage ? (
+                <DelayedSpinner className="text-muted-foreground size-4" />
+              ) : null}
+            </div>
+          </CommandGroup>
+        )}
+      </CommandList>
+    </StaleRegion>
   );
 }
 
@@ -308,7 +318,9 @@ function DataModelAttributePopupContent({
       setModelSelected([owner, newAttributes[newAttributes.length - 1]?.id]);
       onClose();
     } catch {
-      toast.error('Failed to add attributes.');
+      toast.error(
+        'Failed to load the selected attribute details. Please try again.',
+      );
     } finally {
       setIsAdding(false);
     }
@@ -348,7 +360,7 @@ function DataModelAttributePopupContent({
           <Suspense
             fallback={
               <div className="flex h-16 items-center justify-center">
-                <Spinner className="text-muted-foreground size-4" />
+                <DelayedSpinner className="text-muted-foreground size-4" />
               </div>
             }
           >
@@ -369,12 +381,12 @@ function DataModelAttributePopupContent({
               Close
             </Button>
           </DialogClose>
-          <Button
-            className="min-w-0 shrink"
+          <PendingButton
+            className="min-w-0 shrink *:min-w-0"
             onClick={handleAdd}
-            disabled={!canAdd || isAdding}
+            disabled={!canAdd}
+            pending={isAdding}
           >
-            {isAdding && <Spinner className="size-4" />}
             {owner ? (
               <span className="truncate" title={owner}>
                 Add to {owner}
@@ -382,7 +394,7 @@ function DataModelAttributePopupContent({
             ) : (
               'Add Attributes'
             )}
-          </Button>
+          </PendingButton>
         </div>
       </DialogFooter>
     </DialogContent>

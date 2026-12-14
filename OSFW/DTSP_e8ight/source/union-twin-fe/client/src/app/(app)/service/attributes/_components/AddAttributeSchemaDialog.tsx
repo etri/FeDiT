@@ -25,7 +25,6 @@ import {
   PopoverTrigger,
 } from '@e8ight/ui/components/ui/popover';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useDebounce, useInfiniteScroll } from '@e8ight/ui/hooks';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
 import {
@@ -33,7 +32,6 @@ import {
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from '@tanstack/react-query';
-import axios from 'axios';
 import { cn } from 'cn';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { overlay } from 'overlay-kit';
@@ -45,8 +43,9 @@ import {
   useUpdateAttributeSchemaMutation,
 } from '@/apis/attributeSchema';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
-
-import type { ApiError } from '@/types/error';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { PendingButton } from '@/components/ui/PendingButton';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 const EMPTY_IDS: string[] = [];
 
@@ -137,11 +136,6 @@ function AddAttributeSchemaDialogBody({
   const handleSubmit = async () => {
     if (!trimmedSchemaId) return;
 
-    if (!isExistingSchema && !trimmedSchemaId.endsWith('.json')) {
-      toast.error('New schema IDs must end with .json');
-      return;
-    }
-
     try {
       if (!isExistingSchema) {
         await createMutation.mutateAsync({
@@ -163,15 +157,10 @@ function AddAttributeSchemaDialogBody({
         });
         toast.success(`Schema '${trimmedSchemaId}' updated.`);
       }
-      onClose(trimmedSchemaId);
-    } catch (error) {
-      toast.error(
-        axios.isAxiosError(error)
-          ? ((error.response?.data as ApiError | undefined)?.detail ??
-              'Request failed')
-          : 'Request failed',
-      );
+    } catch {
+      return;
     }
+    onClose(trimmedSchemaId);
   };
 
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -182,18 +171,10 @@ function AddAttributeSchemaDialogBody({
   const canSubmit =
     trimmedSchemaId !== '' &&
     !needsJsonSuffix &&
-    !isPending &&
     (!isExistingSchema || schemaDetail?.id === trimmedSchemaId);
 
   return (
-    <DialogContent className="flex max-h-[85svh] flex-col sm:max-w-md">
-      <DialogHeader>
-        <DialogTitle>Attribute Schema</DialogTitle>
-        <DialogDescription>
-          Select an existing schema or create a new one, then toggle attributes.
-        </DialogDescription>
-      </DialogHeader>
-
+    <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         <Field>
           <FieldLabel>Schema</FieldLabel>
@@ -287,6 +268,20 @@ function AddAttributeSchemaDialogBody({
           {needsJsonSuffix ? (
             <FieldError>New schema IDs must end with .json</FieldError>
           ) : null}
+          {schemaDetailQuery.isError && !schemaDetail ? (
+            <FieldError>
+              Failed to load this schema&apos;s attributes.{' '}
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0"
+                onClick={() => void schemaDetailQuery.refetch()}
+              >
+                Retry
+              </Button>
+            </FieldError>
+          ) : null}
         </Field>
 
         <Field>
@@ -297,48 +292,55 @@ function AddAttributeSchemaDialogBody({
               value={attrSearch}
               onValueChange={setAttrSearch}
             />
-            <CommandList ref={containerRef}>
-              {catalogItems.length === 0 ? (
-                <CommandEmpty>No attributes found.</CommandEmpty>
-              ) : (
-                <CommandGroup>
-                  {catalogItems.map((item) => {
-                    const isSelected = selectedAttributeIds.includes(item.id);
-                    return (
-                      <CommandItem
-                        key={item.id}
-                        value={item.id}
-                        onSelect={() => toggleAttribute(item.id)}
-                      >
-                        <Check
-                          className={cn(
-                            'mr-2 size-4 shrink-0',
-                            isSelected ? 'opacity-100' : 'opacity-0',
-                          )}
-                        />
-                        <span
-                          className="min-w-0 flex-1 truncate"
-                          title={item.id}
+            <StaleRegion
+              stale={
+                debouncedWord !== deferredWord ||
+                (isExistingSchema && schemaDetailQuery.isPending)
+              }
+            >
+              <CommandList ref={containerRef}>
+                {catalogItems.length === 0 ? (
+                  <CommandEmpty>No attributes found.</CommandEmpty>
+                ) : (
+                  <CommandGroup>
+                    {catalogItems.map((item) => {
+                      const isSelected = selectedAttributeIds.includes(item.id);
+                      return (
+                        <CommandItem
+                          key={item.id}
+                          value={item.id}
+                          onSelect={() => toggleAttribute(item.id)}
                         >
-                          {item.id}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {item.type}
-                        </span>
-                      </CommandItem>
-                    );
-                  })}
-                  <div
-                    ref={sentinelRef}
-                    className="flex min-h-4 justify-center py-1"
-                  >
-                    {isFetchingNextPage ? (
-                      <Spinner className="text-muted-foreground size-4" />
-                    ) : null}
-                  </div>
-                </CommandGroup>
-              )}
-            </CommandList>
+                          <Check
+                            className={cn(
+                              'mr-2 size-4 shrink-0',
+                              isSelected ? 'opacity-100' : 'opacity-0',
+                            )}
+                          />
+                          <span
+                            className="min-w-0 flex-1 truncate"
+                            title={item.id}
+                          >
+                            {item.id}
+                          </span>
+                          <span className="text-muted-foreground text-xs">
+                            {item.type}
+                          </span>
+                        </CommandItem>
+                      );
+                    })}
+                    <div
+                      ref={sentinelRef}
+                      className="flex min-h-4 justify-center py-1"
+                    >
+                      {isFetchingNextPage ? (
+                        <DelayedSpinner className="text-muted-foreground size-4" />
+                      ) : null}
+                    </div>
+                  </CommandGroup>
+                )}
+              </CommandList>
+            </StaleRegion>
           </Command>
         </Field>
       </div>
@@ -347,28 +349,42 @@ function AddAttributeSchemaDialogBody({
         <Button variant="outline" size="sm" onClick={() => onClose()}>
           Cancel
         </Button>
-        <Button size="sm" disabled={!canSubmit} onClick={handleSubmit}>
-          {isPending ? (
-            <Spinner className="size-4" />
-          ) : isExistingSchema ? (
-            'Save'
-          ) : (
-            'Create'
-          )}
-        </Button>
+        <PendingButton
+          size="sm"
+          disabled={!canSubmit}
+          pending={isPending}
+          onClick={handleSubmit}
+        >
+          {isExistingSchema ? 'Save' : 'Create'}
+        </PendingButton>
       </DialogFooter>
-    </DialogContent>
+    </>
   );
 }
 
 export function openAddAttributeSchemaDialog() {
   return overlay.openAsync<string | undefined>(({ isOpen, close }) => (
     <Dialog open={isOpen} onOpenChange={(v) => !v && close(undefined)}>
-      <ErrorBoundary fallback={<QueryErrorFallback />}>
-        <Suspense>
-          <AddAttributeSchemaDialogBody onClose={close} />
-        </Suspense>
-      </ErrorBoundary>
+      <DialogContent className="flex max-h-[85svh] flex-col sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Attribute Schema</DialogTitle>
+          <DialogDescription>
+            Select an existing schema or create a new one, then toggle
+            attributes.
+          </DialogDescription>
+        </DialogHeader>
+        <ErrorBoundary fallback={<QueryErrorFallback />}>
+          <Suspense
+            fallback={
+              <div className="flex justify-center py-6">
+                <DelayedSpinner className="text-muted-foreground size-6" />
+              </div>
+            }
+          >
+            <AddAttributeSchemaDialogBody onClose={close} />
+          </Suspense>
+        </ErrorBoundary>
+      </DialogContent>
     </Dialog>
   ));
 }

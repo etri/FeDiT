@@ -2,9 +2,7 @@
 
 import { useForm } from 'react-hook-form';
 
-import { Button } from '@e8ight/ui/components/ui/button';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Lock, Mail, Phone, User } from 'lucide-react';
 import Link from 'next/link';
@@ -16,6 +14,7 @@ import {
   registerSchema,
   type RegisterFormData,
 } from '@/app/(auth)/_schemas/auth.schema';
+import { PendingButton } from '@/components/ui/PendingButton';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 
 const FIELDS = [
@@ -80,8 +79,10 @@ export function SignupForm() {
         name: data.name,
         phoneNumber: data.phoneNumber || undefined,
       });
-      toast.success('회원가입 성공');
-      router.push('/');
+      toast.success(
+        '회원가입 신청이 완료되었습니다. 관리자 승인 후 로그인할 수 있습니다',
+      );
+      router.push('/signin');
     } catch (error) {
       toast.error(getAuthErrorMessage(error));
     }
@@ -94,7 +95,7 @@ export function SignupForm() {
           회원가입
         </h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          새 계정을 생성하여 시스템에 접속하세요
+          가입 신청 후 관리자 승인을 받으면 로그인할 수 있습니다
         </p>
       </div>
 
@@ -132,17 +133,13 @@ export function SignupForm() {
           />
         </div>
 
-        <Button
+        <PendingButton
           type="submit"
           className="shadow-primary/25 hover:shadow-primary/30 mt-8 h-12 w-full rounded-lg text-sm font-bold shadow-lg transition-all hover:shadow-xl"
-          disabled={registerMutation.isPending}
+          pending={registerMutation.isPending}
         >
-          {registerMutation.isPending ? (
-            <Spinner className="size-4" />
-          ) : (
-            '회원가입'
-          )}
-        </Button>
+          회원가입
+        </PendingButton>
 
         <p className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
           이미 계정이 있으신가요?{' '}

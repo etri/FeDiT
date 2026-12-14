@@ -1,20 +1,11 @@
-import { Suspense } from 'react';
-
-import { ErrorBoundary } from '@suspensive/react';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 
 import { adminKeys } from '@/apis/admin';
-import {
-  getAdminRolesServer,
-  getAdminUsersServer,
-} from '@/apis/admin/admin.server';
+import { getAdminUsersServer } from '@/apis/admin/admin.server';
 import CreateUserButton from '@/app/(app)/admin/users/_components/CreateUserButton';
 import UserSearch from '@/app/(app)/admin/users/_components/UserSearch';
-import UsersTable, {
-  UsersTableSkeleton,
-} from '@/app/(app)/admin/users/_components/UsersTable';
+import { UsersTableSection } from '@/app/(app)/admin/users/_components/UsersTable';
 import { DEFAULT_USERS_QUERY } from '@/app/(app)/admin/users/_constants/users';
-import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
 import { getQueryClient } from '@/lib/get-query-client';
 
 export default async function UsersPage() {
@@ -23,10 +14,6 @@ export default async function UsersPage() {
   void queryClient.prefetchQuery({
     queryKey: adminKeys.userList(DEFAULT_USERS_QUERY),
     queryFn: () => getAdminUsersServer(DEFAULT_USERS_QUERY),
-  });
-  void queryClient.prefetchQuery({
-    queryKey: adminKeys.roleList(),
-    queryFn: getAdminRolesServer,
   });
 
   return (
@@ -46,11 +33,7 @@ export default async function UsersPage() {
             <CreateUserButton />
           </div>
         </div>
-        <ErrorBoundary fallback={<QueryErrorFallback />}>
-          <Suspense fallback={<UsersTableSkeleton />}>
-            <UsersTable />
-          </Suspense>
-        </ErrorBoundary>
+        <UsersTableSection />
       </div>
     </HydrationBoundary>
   );

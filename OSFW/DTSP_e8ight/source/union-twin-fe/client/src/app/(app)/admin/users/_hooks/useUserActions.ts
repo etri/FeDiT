@@ -9,17 +9,24 @@ import {
 } from '@/apis/admin';
 import { openEditUserDialog } from '@/app/(app)/admin/users/_components/EditUserDialog';
 
-import type { AdminRole, AdminUser } from '@/types/admin';
+import type { AdminUser } from '@/types/admin';
 
-export function useUserActions(roles: AdminRole[]) {
+export function useUserActions() {
   const deactivateMutation = useDeactivateUserMutation();
   const reactivateMutation = useUpdateUserMutation();
   const hardDeleteMutation = useHardDeleteUserMutation();
   const approveDeletionMutation = useApproveAccountDeletionMutation();
   const rejectDeletionMutation = useRejectAccountDeletionMutation();
+  const pendingUserIds = [
+    deactivateMutation.isPending && deactivateMutation.variables,
+    reactivateMutation.isPending && reactivateMutation.variables?.id,
+    hardDeleteMutation.isPending && hardDeleteMutation.variables,
+    approveDeletionMutation.isPending && approveDeletionMutation.variables,
+    rejectDeletionMutation.isPending && rejectDeletionMutation.variables,
+  ];
 
   async function handleEdit(user: AdminUser) {
-    await openEditUserDialog(user, roles);
+    await openEditUserDialog(user);
   }
 
   async function handleHardDelete(user: AdminUser) {
@@ -49,9 +56,11 @@ export function useUserActions(roles: AdminRole[]) {
       }
     } else {
       const confirmed = await openConfirmDialog({
-        title: '사용자 활성화',
-        message: `${user.name} 사용자를 다시 활성화하시겠습니까?`,
-        confirmText: '활성화',
+        title: user.deactivatedAt ? '사용자 활성화' : '가입 승인',
+        message: user.deactivatedAt
+          ? `${user.name} 사용자를 다시 활성화하시겠습니까?`
+          : `${user.name} (${user.email}) 님의 가입을 승인하시겠습니까? 승인하면 로그인할 수 있습니다.`,
+        confirmText: user.deactivatedAt ? '활성화' : '승인',
         cancelText: '취소',
       });
 
@@ -91,6 +100,7 @@ export function useUserActions(roles: AdminRole[]) {
   }
 
   return {
+    pendingUserIds,
     handleEdit,
     handleHardDelete,
     handleToggleActive,

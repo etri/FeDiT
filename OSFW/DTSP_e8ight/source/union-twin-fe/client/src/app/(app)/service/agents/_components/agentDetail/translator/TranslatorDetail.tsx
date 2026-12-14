@@ -3,16 +3,15 @@ import { useForm } from 'react-hook-form';
 
 import { Button } from '@e8ight/ui/components/ui/button';
 import { openConfirmDialog } from '@e8ight/ui/components/ui/confirm-dialog';
-import { Field, FieldLabel } from '@e8ight/ui/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@e8ight/ui/components/ui/field';
 import { Input } from '@e8ight/ui/components/ui/input';
 import { Separator } from '@e8ight/ui/components/ui/separator';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
-import axios from 'axios';
 import {
   Code,
   FlaskConical,
+  Info,
   Pencil,
   ScrollText,
   Trash2,
@@ -34,6 +33,7 @@ import {
   translatorUpdateSchema,
   type TranslatorUpdateFormValues,
 } from '@/app/(app)/service/agents/_schemas/translator.schema';
+import { PendingButton } from '@/components/ui/PendingButton';
 import { convertFullDateTimeFromString } from '@/lib/date';
 
 import type { AgentModel } from '@/apis/agent';
@@ -41,7 +41,6 @@ import type {
   TranslatorType,
   TranslatorUpdateRequest,
 } from '@/apis/translator/translator.types';
-import type { ApiError } from '@/types/error';
 
 interface TranslatorDetailProps {
   translator: TranslatorType;
@@ -71,12 +70,23 @@ function TranslatorDetail({
     translateCode: translator.translateCode,
   });
 
-  const { register, handleSubmit, reset, watch, setValue, getValues } =
-    useForm<TranslatorUpdateFormValues>({
-      resolver: zodResolver(translatorUpdateSchema),
-      defaultValues: currentValues(),
-      mode: 'onTouched',
-    });
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    getValues,
+    setError,
+    clearErrors,
+    formState: { errors },
+  } = useForm<TranslatorUpdateFormValues>({
+    resolver: zodResolver(translatorUpdateSchema),
+    defaultValues: currentValues(),
+    mode: 'onTouched',
+  });
+
+  const isRunning = isTranslatorRunning(translator.status);
 
   const openNoCodeMapping = async () => {
     const code = await openNoCodeMappingDialog({
@@ -94,20 +104,12 @@ function TranslatorDetail({
   };
 
   const handleEdit = () => {
-    if (isTranslatorRunning(translator.status)) {
-      toast.error('Please stop the translator before editing.');
-      return;
-    }
     reset(currentValues());
     setSuccessCompile(null);
     onChangeIsEdit();
   };
 
   const handleDelete = async () => {
-    if (isTranslatorRunning(translator.status)) {
-      toast.error('Please stop the translator before deleting.');
-      return;
-    }
     const confirmed = await openConfirmDialog({
       title: 'Confirm Delete',
       message: `Delete "${translator.name}"?`,
@@ -116,71 +118,55 @@ function TranslatorDetail({
     if (!confirmed) {
       return;
     }
-    try {
-      await deleteTranslatorMutation.mutateAsync(translator.id);
-      toast.success('Translator deleted.');
-    } catch (error) {
-      console.error(error);
-      if (axios.isAxiosError(error)) {
-        const errorResponse = error.response?.data as ApiError | undefined;
-        toast.error(errorResponse?.detail ?? 'Please try again.');
-      }
-    }
+    deleteTranslatorMutation.mutate(translator.id, {
+      onSuccess: () => toast.success('Translator deleted.'),
+    });
   };
 
-  const submitUpdate = handleSubmit(
-    async (values) => {
-      const context = modelInfoList.find(
-        (el) => el.modelType === translator.modelType,
-      )?.context;
+  const submitUpdate = handleSubmit((values) => {
+    const context = modelInfoList.find(
+      (el) => el.modelType === translator.modelType,
+    )?.context;
 
-      if (context === undefined) {
-        toast.error(
-          `No context found for model type "${translator.modelType}".`,
-        );
-        return;
-      }
+    if (context === undefined) {
+      setError('root', {
+        message: `No context found for model type "${translator.modelType}". Link the model to this agent and try again.`,
+      });
+      return;
+    }
 
-      if (
-        values.translateCode !== translator.translateCode &&
-        successCompile !== true
-      ) {
-        setSuccessCompile(false);
-        toast.warning('Please compile the translate code before saving.');
-        return;
-      }
+    if (
+      values.translateCode !== translator.translateCode &&
+      successCompile !== true
+    ) {
+      setError('translateCode', {
+        message: 'Compile the translate code before saving.',
+      });
+      return;
+    }
 
-      const payload: TranslatorUpdateRequest = {
-        agentId: translator.agentId,
-        name: translator.name,
-        modelType: translator.modelType,
-        context,
-        translateCode: values.translateCode,
-        isCustomTopic: true,
-        sourceTopic: values.sourceTopic,
-        targetTopic: values.targetTopic === '' ? undefined : values.targetTopic,
-      };
+    const payload: TranslatorUpdateRequest = {
+      agentId: translator.agentId,
+      name: translator.name,
+      modelType: translator.modelType,
+      context,
+      translateCode: values.translateCode,
+      isCustomTopic: true,
+      sourceTopic: values.sourceTopic,
+      targetTopic: values.targetTopic === '' ? undefined : values.targetTopic,
+    };
 
-      try {
-        await updateTranslatorMutation.mutateAsync({
-          translatorId: translator.id,
-          payload,
-        });
-        setSuccessCompile(null);
-        onChangeIsEdit();
-        toast.success('Translator updated.');
-      } catch (error) {
-        console.error(error);
-        if (axios.isAxiosError(error)) {
-          const errorResponse = error.response?.data as ApiError | undefined;
-          toast.error(errorResponse?.detail ?? 'Please try again.');
-        } else {
-          toast.error('An unexpected error occurred. Please contact support.');
-        }
-      }
-    },
-    () => toast.error('Please check the form fields.'),
-  );
+    updateTranslatorMutation.mutate(
+      { translatorId: translator.id, payload },
+      {
+        onSuccess: () => {
+          setSuccessCompile(null);
+          onChangeIsEdit();
+          toast.success('Translator updated.');
+        },
+      },
+    );
+  });
 
   return (
     <form onSubmit={submitUpdate} className="border-border border-t px-4 py-4">
@@ -236,6 +222,7 @@ function TranslatorDetail({
             ) : (
               <Input value={translator.sourceTopic || '-'} readOnly />
             )}
+            <FieldError errors={[errors.sourceTopic]} />
           </Field>
 
           <Field>
@@ -245,10 +232,11 @@ function TranslatorDetail({
             ) : (
               <Input value={translator.targetTopic || '-'} readOnly />
             )}
+            <FieldError errors={[errors.targetTopic]} />
           </Field>
         </div>
 
-        <Field>
+        <Field data-invalid={!!errors.translateCode}>
           <FieldLabel>Translate Code</FieldLabel>
           <div className="flex items-center gap-2">
             <Button
@@ -282,12 +270,22 @@ function TranslatorDetail({
               </strong>
             )}
           </div>
+          <FieldError errors={[errors.translateCode]} />
         </Field>
       </fieldset>
 
       <Separator className="my-4" />
 
       <div className="flex items-center justify-end gap-2">
+        {isEdit && errors.root && (
+          <FieldError className="mr-auto">{errors.root.message}</FieldError>
+        )}
+        {!isEdit && isRunning && (
+          <span className="text-muted-foreground mr-auto flex items-center gap-1.5 text-xs">
+            <Info className="size-3.5 shrink-0" />
+            Stop the translator to edit or delete it.
+          </span>
+        )}
         {isEdit ? (
           <>
             <Button
@@ -299,18 +297,14 @@ function TranslatorDetail({
             >
               Cancel
             </Button>
-            <Button
+            <PendingButton
               key="save"
               type="submit"
               size="sm"
-              disabled={updateTranslatorMutation.isPending}
+              pending={updateTranslatorMutation.isPending}
             >
-              {updateTranslatorMutation.isPending ? (
-                <Spinner className="size-4" />
-              ) : (
-                'Save'
-              )}
-            </Button>
+              Save
+            </PendingButton>
           </>
         ) : (
           <>
@@ -323,7 +317,8 @@ function TranslatorDetail({
                 void openLogDialog({
                   title: `${translator.name} Logs`,
                   modelTypes: [translator.modelType],
-                  options: translatorQueries.logs(translator.id),
+                  options: (startLineNum) =>
+                    translatorQueries.logs(translator.id, startLineNum),
                   failLogModelType: translator.modelType,
                 })
               }
@@ -352,28 +347,24 @@ function TranslatorDetail({
               size="sm"
               variant="outline"
               className="gap-1.5"
+              disabled={isRunning}
               onClick={handleEdit}
             >
               <Pencil className="size-3.5" />
               Edit
             </Button>
-            <Button
+            <PendingButton
               type="button"
               size="sm"
               variant="destructive"
               className="gap-1.5"
               onClick={handleDelete}
-              disabled={deleteTranslatorMutation.isPending}
+              pending={deleteTranslatorMutation.isPending}
+              disabled={isRunning}
             >
-              {deleteTranslatorMutation.isPending ? (
-                <Spinner className="size-4" />
-              ) : (
-                <>
-                  <Trash2 className="size-3.5" />
-                  Delete
-                </>
-              )}
-            </Button>
+              <Trash2 className="size-3.5" />
+              Delete
+            </PendingButton>
           </>
         )}
       </div>
@@ -389,7 +380,10 @@ function TranslatorDetail({
           translateName={translator.name}
           modelType={translator.modelType}
           closeCodeEditor={() => setCodePopupToggle(false)}
-          onSuccessCompile={() => setSuccessCompile(true)}
+          onSuccessCompile={() => {
+            setSuccessCompile(true);
+            clearErrors('translateCode');
+          }}
           onFailCompile={() => setSuccessCompile(false)}
         />
       ) : (

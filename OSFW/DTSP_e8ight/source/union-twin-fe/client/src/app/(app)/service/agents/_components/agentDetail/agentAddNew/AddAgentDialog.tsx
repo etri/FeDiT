@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@e8ight/ui/components/ui/dialog';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
+import { FieldError } from '@e8ight/ui/components/ui/field';
 import { overlay } from 'overlay-kit';
 
 import { AgentFormSections } from '@/app/(app)/service/agents/_components/agentDetail/agentAddNew/AgentFormSections';
@@ -17,6 +17,7 @@ import {
   AgentStoreProvider,
   useAgentStore,
 } from '@/app/(app)/service/agents/_stores/useAgentStore';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 function AddAgentDialogBody({
   onClose,
@@ -24,7 +25,7 @@ function AddAgentDialogBody({
   onClose: (result?: string) => void;
 }) {
   const agentData = useAgentStore((s) => s.agent);
-  const { submit, isPending } = useSubmitNewAgent();
+  const { submit, isPending, validationError } = useSubmitNewAgent();
 
   const handleSave = () => submit(() => onClose(agentData.name));
 
@@ -38,6 +39,9 @@ function AddAgentDialogBody({
         </div>
       </div>
       <DialogFooter>
+        {validationError && (
+          <FieldError className="sm:mr-auto">{validationError}</FieldError>
+        )}
         <DialogClose asChild>
           <Button
             type="button"
@@ -48,9 +52,9 @@ function AddAgentDialogBody({
             Cancel
           </Button>
         </DialogClose>
-        <Button type="button" onClick={handleSave} disabled={isPending}>
-          {isPending ? <Spinner className="size-4" /> : 'Save Agent'}
-        </Button>
+        <PendingButton type="button" onClick={handleSave} pending={isPending}>
+          Save Agent
+        </PendingButton>
       </DialogFooter>
     </>
   );

@@ -2,7 +2,6 @@
 
 import { useForm } from 'react-hook-form';
 
-import { Button } from '@e8ight/ui/components/ui/button';
 import {
   Field,
   FieldError,
@@ -10,7 +9,6 @@ import {
   FieldLabel,
 } from '@e8ight/ui/components/ui/field';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 
@@ -21,6 +19,7 @@ import {
   type PasswordFormValues,
 } from '@/app/(app)/account/_schemas/password.schema';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+import { PendingButton } from '@/components/ui/PendingButton';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 
 export function PasswordForm() {
@@ -103,17 +102,13 @@ export function PasswordForm() {
       </FieldGroup>
 
       <div className="flex justify-end">
-        <Button
+        <PendingButton
           type="submit"
-          disabled={changePassword.isPending}
+          pending={changePassword.isPending || logoutMutation.isPending}
           className="min-w-24"
         >
-          {changePassword.isPending ? (
-            <Spinner className="size-4" />
-          ) : (
-            '비밀번호 변경'
-          )}
-        </Button>
+          비밀번호 변경
+        </PendingButton>
       </div>
     </form>
   );

@@ -19,7 +19,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@e8ight/ui/components/ui/empty';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import {
   Table,
   TableBody,
@@ -34,45 +33,47 @@ import {
   TabsList,
   TabsTrigger,
 } from '@e8ight/ui/components/ui/tabs';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { AlertTriangle, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ChevronsUp, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
 import { overlay } from 'overlay-kit';
 
 import { statisticsQueries } from '@/apis/statistics';
 import { RuntimeLogView } from '@/app/(app)/service/agents/_components/RuntimeLogView';
+import { RegionError } from '@/components/common/RegionError';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { PendingButton } from '@/components/ui/PendingButton';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 import { formatKstDateTime } from '@/lib/date';
 
 import type { LogResponse } from '@/types/common';
 import type { QueryKey, UseQueryOptions } from '@tanstack/react-query';
 
 const FAIL_LOG_REFRESH_INTERVAL_MS = 30_000;
+const DEFAULT_LOG_LINES = 100;
+const OLDER_LOG_LINES = 500;
 
-type LogQueryOptions<TKey extends QueryKey> = UseQueryOptions<
-  LogResponse,
-  Error,
-  LogResponse,
-  TKey
->;
+type LogQueryOptions<TKey extends QueryKey> = (
+  startLineNum?: number,
+) => UseQueryOptions<LogResponse, Error, LogResponse, TKey>;
 
-function RefreshButton({
-  isFetching,
-  onRefresh,
-}: {
-  isFetching: boolean;
-  onRefresh: () => void;
-}) {
+function RefreshButton({ onRefresh }: { onRefresh: () => Promise<unknown> }) {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
   return (
-    <Button
+    <PendingButton
       type="button"
       variant="outline"
       size="sm"
-      onClick={onRefresh}
-      disabled={isFetching}
+      pending={isRefreshing}
+      onClick={() => {
+        setIsRefreshing(true);
+        void onRefresh().finally(() => setIsRefreshing(false));
+      }}
     >
-      {isFetching ? <Spinner className="size-4" /> : <RefreshCw />}
+      <RefreshCw />
       Refresh
-    </Button>
+    </PendingButton>
   );
 }
 
@@ -81,37 +82,54 @@ function LogDialogBody<TKey extends QueryKey>({
 }: {
   options: LogQueryOptions<TKey>;
 }) {
-  const { data, isPending, isError, isFetching, refetch } = useQuery(options);
+  const [startLineNum, setStartLineNum] = useState<number>();
+  const { data, isPending, error, isPlaceholderData, refetch } = useQuery({
+    ...options(startLineNum),
+    placeholderData: keepPreviousData,
+  });
+  const firstLineNum = data
+    ? (startLineNum ?? Math.max(0, data.endLineNum - DEFAULT_LOG_LINES + 1))
+    : 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-muted-foreground text-xs">
-          서버에서 수집한 최근 런타임 로그 (마지막 100줄
-          {data ? ` · ${data.endLineNum.toLocaleString()}줄까지` : ''})
+          서버에서 수집한 런타임 로그
+          {data && data.endLineNum >= 0
+            ? ` (${(firstLineNum + 1).toLocaleString()}~${(data.endLineNum + 1).toLocaleString()}줄)`
+            : ''}
         </p>
-        <RefreshButton
-          isFetching={isFetching}
-          onRefresh={() => void refetch()}
-        />
+        <div className="flex items-center gap-2">
+          {firstLineNum > 0 && (
+            <PendingButton
+              type="button"
+              variant="outline"
+              size="sm"
+              pending={isPlaceholderData}
+              onClick={() =>
+                setStartLineNum(Math.max(0, firstLineNum - OLDER_LOG_LINES))
+              }
+            >
+              <ChevronsUp />
+              이전 {OLDER_LOG_LINES}줄 더 보기
+            </PendingButton>
+          )}
+          <RefreshButton onRefresh={refetch} />
+        </div>
       </div>
       <div className="border-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
         {isPending ? (
           <div className="flex min-h-[400px] items-center justify-center">
-            <Spinner className="text-muted-foreground size-6" />
+            <DelayedSpinner className="text-muted-foreground size-6" />
           </div>
-        ) : isError ? (
-          <Empty className="min-h-[400px]">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AlertTriangle className="text-destructive" />
-              </EmptyMedia>
-              <EmptyTitle>로그를 불러오지 못했습니다</EmptyTitle>
-              <EmptyDescription>
-                잠시 후 Refresh를 눌러 다시 시도해 주세요.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+        ) : data === undefined ? (
+          <RegionError
+            error={error}
+            onRetry={() => void refetch()}
+            title="로그를 불러오지 못했습니다"
+            className="min-h-[400px]"
+          />
         ) : data.log.trim() === '' ? (
           <Empty className="min-h-[400px]">
             <EmptyHeader>
@@ -133,13 +151,11 @@ function FailLogPanel({ modelType }: { modelType: string }) {
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const date = dayjs(selectedDate).format('YYYY-MM-DD');
   const isToday = date === dayjs().format('YYYY-MM-DD');
-  const { data, isPending, isError, isFetching, refetch } = useQuery({
+  const { data, isPending, error, isPlaceholderData, refetch } = useQuery({
     ...statisticsQueries.failures({ date, dataModel: modelType }),
+    placeholderData: keepPreviousData,
     refetchInterval: isToday ? FAIL_LOG_REFRESH_INTERVAL_MS : false,
   });
-
-  const records = data?.records ?? [];
-  const totalData = data?.totalData ?? 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -153,34 +169,32 @@ function FailLogPanel({ modelType }: { modelType: string }) {
             locale={ko}
             calendarProps={{ disabled: { after: new Date() } }}
           />
-          <p className="text-muted-foreground text-xs">
-            {records.length.toLocaleString()} / {totalData.toLocaleString()}건
-            {isToday ? ' · 30초마다 자동 갱신' : ''}
-          </p>
+          {data && (
+            <p className="text-muted-foreground text-xs">
+              {data.records.length.toLocaleString()} /{' '}
+              {data.totalData.toLocaleString()}건
+              {isToday ? ' · 30초마다 자동 갱신' : ''}
+            </p>
+          )}
         </div>
-        <RefreshButton
-          isFetching={isFetching}
-          onRefresh={() => void refetch()}
-        />
+        <RefreshButton onRefresh={refetch} />
       </div>
-      <div className="border-border min-h-0 flex-1 overflow-auto rounded-md border [&_[data-slot=table-container]]:overflow-visible">
+      <StaleRegion
+        stale={isPlaceholderData}
+        className="border-border min-h-0 flex-1 overflow-auto rounded-md border [&_[data-slot=table-container]]:overflow-visible"
+      >
         {isPending ? (
           <div className="flex min-h-[400px] items-center justify-center">
-            <Spinner className="text-muted-foreground size-6" />
+            <DelayedSpinner className="text-muted-foreground size-6" />
           </div>
-        ) : isError ? (
-          <Empty className="min-h-[400px]">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AlertTriangle className="text-destructive" />
-              </EmptyMedia>
-              <EmptyTitle>수집 실패 로그를 불러오지 못했습니다</EmptyTitle>
-              <EmptyDescription>
-                잠시 후 Refresh를 눌러 다시 시도해 주세요.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : records.length === 0 ? (
+        ) : data === undefined ? (
+          <RegionError
+            error={error}
+            onRetry={() => void refetch()}
+            title="수집 실패 로그를 불러오지 못했습니다"
+            className="min-h-[400px]"
+          />
+        ) : data.records.length === 0 ? (
           <Empty className="min-h-[400px]">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -209,7 +223,7 @@ function FailLogPanel({ modelType }: { modelType: string }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {records.map((record, index) => (
+                {data.records.map((record, index) => (
                   <TableRow
                     key={`${record.entity?._id?.id ?? 'unknown'}-${index}`}
                   >
@@ -230,7 +244,7 @@ function FailLogPanel({ modelType }: { modelType: string }) {
             </Table>
           </>
         )}
-      </div>
+      </StaleRegion>
     </div>
   );
 }

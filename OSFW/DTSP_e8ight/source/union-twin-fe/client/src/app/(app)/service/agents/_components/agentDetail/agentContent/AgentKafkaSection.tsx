@@ -74,6 +74,7 @@ function AgentKafkaSection() {
             <FieldLabel>디지털 트윈</FieldLabel>
             <Select
               value={federatedTwinId}
+              disabled={isTwinsPending || isTwinsError}
               onValueChange={(value) => {
                 setFederatedTwinId(value);
                 setFederatedObjectId('');
@@ -110,7 +111,7 @@ function AgentKafkaSection() {
             </FieldLabel>
             <Select
               value={federatedObjectId}
-              disabled={!federatedTwinId}
+              disabled={!federatedTwinId || isObjectsPending || isObjectsError}
               onValueChange={selectObject}
             >
               <SelectTrigger>

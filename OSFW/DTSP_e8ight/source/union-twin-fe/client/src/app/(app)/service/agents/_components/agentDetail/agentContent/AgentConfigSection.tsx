@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 
-import { Button } from '@e8ight/ui/components/ui/button';
 import {
   Field,
   FieldDescription,
@@ -8,12 +7,12 @@ import {
 } from '@e8ight/ui/components/ui/field';
 import { ScrollArea } from '@e8ight/ui/components/ui/scroll-area';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { Textarea } from '@e8ight/ui/components/ui/textarea';
 import { useShallow } from 'zustand/react/shallow';
 
 import { usePutAgentConfigMutation } from '@/apis/agent';
 import { useAgentStore } from '@/app/(app)/service/agents/_stores/useAgentStore';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 const CONFIG_LOCKED_STATUSES = ['RUN', 'HANG', 'DELETED'];
 
@@ -27,7 +26,7 @@ function AgentConfigSection() {
   );
   const [draft, setDraft] = useState(agent.confFileContents);
   const prevMode = useRef(agentMode);
-  const { mutateAsync, isPending } = usePutAgentConfigMutation();
+  const { mutate, isPending } = usePutAgentConfigMutation();
 
   if (prevMode.current !== agentMode) {
     prevMode.current = agentMode;
@@ -38,26 +37,20 @@ function AgentConfigSection() {
 
   const isLocked = CONFIG_LOCKED_STATUSES.includes(agent.status);
 
-  async function handleSaveConfig() {
-    try {
-      await mutateAsync({
-        agentId: agent.id,
-        agentName: agent.name,
-        confFileContents: draft,
-      });
-      setAgent((prev) => ({
-        ...prev,
-        confFileContents: draft,
-        isCustomConfig: true,
-      }));
-      toast.success('Configuration saved.');
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Failed to save configuration.',
-      );
-    }
+  function handleSaveConfig() {
+    mutate(
+      { agentId: agent.id, agentName: agent.name, confFileContents: draft },
+      {
+        onSuccess: () => {
+          setAgent((prev) => ({
+            ...prev,
+            confFileContents: draft,
+            isCustomConfig: true,
+          }));
+          toast.success('Configuration saved.');
+        },
+      },
+    );
   }
 
   if (agentMode !== 'edit') {
@@ -91,15 +84,15 @@ function AgentConfigSection() {
           : 'conf를 직접 저장하면 이후 Agent 정보 수정 시 conf가 재생성되어 편집 내용이 사라집니다'}
       </FieldDescription>
       <div className="flex justify-end">
-        <Button
+        <PendingButton
           size="sm"
           variant="outline"
-          disabled={isLocked || isPending || draft === agent.confFileContents}
+          pending={isPending}
+          disabled={isLocked || draft === agent.confFileContents}
           onClick={handleSaveConfig}
         >
-          {isPending && <Spinner className="size-4" />}
           Config 저장
-        </Button>
+        </PendingButton>
       </div>
     </Field>
   );

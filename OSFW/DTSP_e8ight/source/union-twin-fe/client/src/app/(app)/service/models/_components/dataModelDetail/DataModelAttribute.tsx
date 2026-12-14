@@ -25,6 +25,7 @@ function DataModelAttribute({
 }) {
   const attributes = useDataModelStore((s) => s.modelAttribute);
   const setAttributes = useDataModelStore((s) => s.setModelAttribute);
+  const frozenAttributeIds = useDataModelStore((s) => s.frozenAttributeIds);
 
   const currentAttribute = useMemo(() => {
     if (!id) return undefined;
@@ -79,6 +80,7 @@ function DataModelAttribute({
             keyId={`${parentId ?? 'owner'}-${currentAttribute.id}`}
             value={currentAttribute.value}
             setValue={updateAttributeValue}
+            frozen={frozenAttributeIds.includes(parentId ?? id)}
           />
         );
     }

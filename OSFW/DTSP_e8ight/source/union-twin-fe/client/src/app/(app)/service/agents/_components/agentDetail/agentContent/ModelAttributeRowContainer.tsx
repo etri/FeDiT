@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 
 import { Button } from '@e8ight/ui/components/ui/button';
 import { openConfirmDialog } from '@e8ight/ui/components/ui/confirm-dialog';
+import { FieldError } from '@e8ight/ui/components/ui/field';
 import { Input } from '@e8ight/ui/components/ui/input';
 import { Label } from '@e8ight/ui/components/ui/label';
 import {
@@ -12,7 +13,6 @@ import {
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { TableCell, TableRow } from '@e8ight/ui/components/ui/table';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -25,6 +25,8 @@ import {
 import { modelQueries } from '@/apis/model';
 import { useAgentStore } from '@/app/(app)/service/agents/_stores/useAgentStore';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { AgentModelAttributeSource } from '@/apis/agent';
 
@@ -45,13 +47,12 @@ function ModelAttributeRows({ modelType }: ModelAttributeRowsProps) {
 
   const [targetSource, setTargetSource] = useState<string>('');
 
-  const [attributesByModelType, setAttributesByModelType] = useState<string[]>(
-    [],
-  );
+  const [sourceError, setSourceError] = useState('');
 
   const { data: modelDetail } = useSuspenseQuery({
     ...modelQueries.detail(modelType),
   });
+  const attributesByModelType = Object.keys(modelDetail.attributeNames);
 
   const { data: modelAttributeSources } = useSuspenseQuery({
     ...agentQueries.attributeSources(agentData.id, { modelType }),
@@ -65,12 +66,10 @@ function ModelAttributeRows({ modelType }: ModelAttributeRowsProps) {
     const attributes = Object.keys(modelDetail.attributeNames);
 
     if (attributes.length === 0) {
-      toast.error(`There's no attribute in this data model: ${modelType}`);
       return;
     }
 
     setTargetAttribute(attributes[0]);
-    setAttributesByModelType(attributes);
   }, [modelDetail]);
 
   const validation = () => {
@@ -79,41 +78,42 @@ function ModelAttributeRows({ modelType }: ModelAttributeRowsProps) {
         .map((source) => source.attributeName)
         .includes(targetAttribute)
     ) {
-      toast.error(`Already registered attribute source: ${targetAttribute}`);
+      setSourceError(`Already registered attribute source: ${targetAttribute}`);
       return false;
     }
 
     if (targetSource === '') {
-      toast.error('Source name is empty');
+      setSourceError('Source name is empty');
       return false;
     }
 
+    setSourceError('');
     return true;
   };
 
-  const handleAddAttributeSource = async (
-    event: FormEvent<HTMLFormElement>,
-  ) => {
+  const handleAddAttributeSource = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (validation() === false) {
       return;
     }
 
-    try {
-      await postAgentModelAttributeSourceMutation.mutateAsync({
+    postAgentModelAttributeSourceMutation.mutate(
+      {
         agentId: agentData.id,
         payload: {
           modelType,
           attributeName: targetAttribute,
           sourceName: targetSource,
         },
-      });
-      toast.success('Attribute source added successfully.');
-      setTargetSource('');
-    } catch {
-      toast.error('Failed to add attribute source.');
-    }
+      },
+      {
+        onSuccess: () => {
+          toast.success('Attribute source added successfully.');
+          setTargetSource('');
+        },
+      },
+    );
   };
 
   const handleDeleteAttributeSource = async (targetSourceId: number) => {
@@ -125,15 +125,10 @@ function ModelAttributeRows({ modelType }: ModelAttributeRowsProps) {
     if (!confirmed) {
       return;
     }
-    try {
-      await deleteAgentModelAttributeSourceMutation.mutateAsync({
-        agentId: agentData.id,
-        attributeSourceId: targetSourceId,
-      });
-      toast.success('Attribute source deleted.');
-    } catch {
-      toast.error('Failed to delete attribute source.');
-    }
+    deleteAgentModelAttributeSourceMutation.mutate(
+      { agentId: agentData.id, attributeSourceId: targetSourceId },
+      { onSuccess: () => toast.success('Attribute source deleted.') },
+    );
   };
 
   return (
@@ -153,16 +148,21 @@ function ModelAttributeRows({ modelType }: ModelAttributeRowsProps) {
                       {attributeSource.sourceName}
                     </strong>
                   </div>
-                  <Button
+                  <PendingButton
                     variant="destructive"
                     size="sm"
                     type="button"
+                    pending={
+                      deleteAgentModelAttributeSourceMutation.isPending &&
+                      deleteAgentModelAttributeSourceMutation.variables
+                        .attributeSourceId === attributeSource.id
+                    }
                     onClick={() =>
                       handleDeleteAttributeSource(attributeSource.id)
                     }
                   >
                     delete
-                  </Button>
+                  </PendingButton>
                 </div>
               </TableCell>
             </TableRow>
@@ -172,15 +172,29 @@ function ModelAttributeRows({ modelType }: ModelAttributeRowsProps) {
       <TableRow>
         <TableCell>
           {addSourceMode === false ? (
-            <Button
-              size="sm"
-              type="button"
-              onClick={() => setAddSourceMode(true)}
-            >
-              Add Source
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                type="button"
+                disabled={attributesByModelType.length === 0}
+                onClick={() => setAddSourceMode(true)}
+              >
+                Add Source
+              </Button>
+              {attributesByModelType.length === 0 && (
+                <span className="text-muted-foreground text-xs">
+                  No attributes in this data model
+                </span>
+              )}
+            </div>
           ) : (
-            <Select value={targetAttribute} onValueChange={setTargetAttribute}>
+            <Select
+              value={targetAttribute}
+              onValueChange={(value) => {
+                setTargetAttribute(value);
+                setSourceError('');
+              }}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -206,22 +220,36 @@ function ModelAttributeRows({ modelType }: ModelAttributeRowsProps) {
                 type="text"
                 className="flex-1"
                 value={targetSource}
-                onChange={(event) => setTargetSource(event.target.value)}
+                onChange={(event) => {
+                  setTargetSource(event.target.value);
+                  setSourceError('');
+                }}
                 placeholder="input source name..."
+                aria-invalid={!!sourceError}
               />
 
-              <Button type="submit" size="sm">
+              <PendingButton
+                type="submit"
+                size="sm"
+                pending={postAgentModelAttributeSourceMutation.isPending}
+              >
                 add
-              </Button>
+              </PendingButton>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setAddSourceMode(false)}
+                onClick={() => {
+                  setAddSourceMode(false);
+                  setSourceError('');
+                }}
               >
                 cancel
               </Button>
             </form>
+          )}
+          {addSourceMode && sourceError && (
+            <FieldError className="mt-1">{sourceError}</FieldError>
           )}
         </TableCell>
       </TableRow>
@@ -247,7 +275,7 @@ function ModelAttributeRowContainer({
           <TableRow>
             <TableCell colSpan={2}>
               <div className="flex items-center justify-center py-4">
-                <Spinner className="text-muted-foreground size-6" />
+                <DelayedSpinner className="text-muted-foreground size-6" />
               </div>
             </TableCell>
           </TableRow>

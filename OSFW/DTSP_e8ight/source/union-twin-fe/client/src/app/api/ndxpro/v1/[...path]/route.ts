@@ -1,4 +1,4 @@
-import { requireSessionCookies } from '@/lib/auth-cookies';
+import { requireSession } from '@/lib/auth-cookies';
 import { ndxproUpstream } from '@/lib/ndxpro-api';
 import { proxyToUpstream } from '@/lib/proxy-to-upstream';
 
@@ -7,7 +7,7 @@ import type { NextRequest } from 'next/server';
 type RouteParams = { params: Promise<{ path: string[] }> };
 
 async function handler(request: NextRequest, { params }: RouteParams) {
-  const unauthorized = await requireSessionCookies();
+  const unauthorized = await requireSession();
   if (unauthorized) return unauthorized;
 
   const { path } = await params;

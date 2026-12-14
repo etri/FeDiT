@@ -10,7 +10,6 @@ import {
 import { Field, FieldLabel } from '@e8ight/ui/components/ui/field';
 import { Input } from '@e8ight/ui/components/ui/input';
 import { ScrollArea } from '@e8ight/ui/components/ui/scroll-area';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { isEqual } from 'es-toolkit';
@@ -18,6 +17,7 @@ import { FileQuestion } from 'lucide-react';
 
 import { modelQueries } from '@/apis/model';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
 
 interface IUnitCode {
   code: string;
@@ -129,7 +129,7 @@ function DataModelUnitCodeContent({
             <Suspense
               fallback={
                 <div className="flex h-28 w-full items-center justify-center">
-                  <Spinner className="text-muted-foreground size-6" />
+                  <DelayedSpinner className="text-muted-foreground size-6" />
                 </div>
               }
             >

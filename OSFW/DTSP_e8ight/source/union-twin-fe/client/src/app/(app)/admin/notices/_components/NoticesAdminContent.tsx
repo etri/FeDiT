@@ -3,7 +3,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 
 import { Badge } from '@e8ight/ui/components/ui/badge';
-import { Button } from '@e8ight/ui/components/ui/button';
 import { openConfirmDialog } from '@e8ight/ui/components/ui/confirm-dialog';
 import {
   DropdownMenu,
@@ -57,6 +56,8 @@ import {
 } from '@/apis/notices';
 import { SortableTableHead } from '@/app/(app)/admin/_components/SortableTableHead';
 import { PaginationFooter } from '@/components/common/PaginationFooter';
+import { PendingButton } from '@/components/ui/PendingButton';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 import {
   useNoticesPageParam,
   useNoticesSortParam,
@@ -101,7 +102,6 @@ export default function NoticesAdminContent() {
     [page, size, status, sortBy, sortOrder],
   );
   const deferredParams = useDeferredValue(params);
-  const isStale = params !== deferredParams;
 
   const { data: noticesData } = useSuspenseQuery(
     noticeQueries.adminList(deferredParams),
@@ -110,6 +110,9 @@ export default function NoticesAdminContent() {
   const deleteMutation = useDeleteNoticeMutation();
   const publishMutation = usePublishNoticeMutation();
   const pinMutation = usePinNoticeMutation();
+  const pendingNoticeIds = [deleteMutation, publishMutation, pinMutation]
+    .filter((mutation) => mutation.isPending)
+    .map((mutation) => mutation.variables);
 
   async function handleDelete(notice: Notice) {
     const confirmed = await openConfirmDialog({
@@ -160,11 +163,9 @@ export default function NoticesAdminContent() {
         />
       </InputGroup>
 
-      <div
-        className={cn(
-          'flex min-h-0 flex-1 flex-col transition-opacity',
-          isStale && 'pointer-events-none opacity-50',
-        )}
+      <StaleRegion
+        stale={params !== deferredParams}
+        className="flex min-h-0 flex-1 flex-col"
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:overflow-y-auto">
           <Table>
@@ -280,9 +281,14 @@ export default function NoticesAdminContent() {
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
+                          <PendingButton
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${notice.title} 작업 메뉴`}
+                            pending={pendingNoticeIds.includes(notice.id)}
+                          >
                             <MoreHorizontal className="size-4" />
-                          </Button>
+                          </PendingButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem
@@ -332,7 +338,7 @@ export default function NoticesAdminContent() {
             </TableBody>
           </Table>
         </div>
-      </div>
+      </StaleRegion>
 
       {meta.totalPages > 0 && (
         <PaginationFooter

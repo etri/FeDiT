@@ -1,10 +1,10 @@
-import { ndxproClient } from '@/apis/client';
+import { bffClient } from '@/apis/client';
 import { NDXPRO_API } from '@/apis/config';
 
 import type { ContextVersion, CreateContextPayload } from '@/types/context';
 
 export async function getContextData(): Promise<string[]> {
-  const { data } = await ndxproClient.get<string[]>(
+  const { data } = await bffClient.get<string[]>(
     `${NDXPRO_API}/manager/contexts`,
   );
   return data;
@@ -13,7 +13,7 @@ export async function getContextData(): Promise<string[]> {
 export async function getContextVersion(config: {
   params: { contextUrl: string };
 }): Promise<ContextVersion[]> {
-  const { data } = await ndxproClient.get<ContextVersion[]>(
+  const { data } = await bffClient.get<ContextVersion[]>(
     `${NDXPRO_API}/manager/contexts/version`,
     config,
   );
@@ -21,14 +21,14 @@ export async function getContextVersion(config: {
 }
 
 export async function getContextVone(): Promise<ContextVersion[]> {
-  const { data } = await ndxproClient.get<ContextVersion[]>(
+  const { data } = await bffClient.get<ContextVersion[]>(
     `${NDXPRO_API}/manager/context/v1`,
   );
   return data;
 }
 
 export async function getContextDetailData(contextUrl: string) {
-  const { data } = await ndxproClient.get(`${NDXPRO_API}/manager/context`, {
+  const { data } = await bffClient.get(`${NDXPRO_API}/manager/context`, {
     params: { contextUrl },
   });
   return data as Record<string, unknown> & {
@@ -37,7 +37,7 @@ export async function getContextDetailData(contextUrl: string) {
 }
 
 export async function createContextData(reqBody: CreateContextPayload) {
-  const { data } = await ndxproClient.post(
+  const { data } = await bffClient.post(
     `${NDXPRO_API}/manager/contexts`,
     reqBody,
   );
@@ -48,7 +48,7 @@ export async function addContextModelData(
   contextUrl: string,
   contextData: string[],
 ) {
-  const { data } = await ndxproClient.put(
+  const { data } = await bffClient.put(
     `${NDXPRO_API}/manager/contexts/models/enrollment`,
     contextData,
     { params: { contextUrl } },
@@ -60,7 +60,7 @@ export async function subContextModelData(
   contextUrl: string,
   contextData: string[],
 ) {
-  const { data } = await ndxproClient.put(
+  const { data } = await bffClient.put(
     `${NDXPRO_API}/manager/contexts/models/un-enrollment`,
     contextData,
     { params: { contextUrl } },
@@ -69,7 +69,7 @@ export async function subContextModelData(
 }
 
 export async function deleteContextData(contextUrl: string) {
-  const { data } = await ndxproClient.delete(`${NDXPRO_API}/manager/contexts`, {
+  const { data } = await bffClient.delete(`${NDXPRO_API}/manager/contexts`, {
     params: { contextUrl },
   });
   return data;

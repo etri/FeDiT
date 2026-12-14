@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { Badge } from '@e8ight/ui/components/ui/badge';
 import { Button } from '@e8ight/ui/components/ui/button';
 import { cn } from 'cn';
-import { Box, ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
+import { Box, ChevronDown, ChevronRight, Lock, Plus, X } from 'lucide-react';
 
 import { useDataModelStore } from '@/app/(app)/service/models/_stores/useDataModelStore';
 import { getAttributeTypeBadgeStyle } from '@/constants/attributeTypeBadge';
@@ -19,6 +19,7 @@ function DataModelTreeItem<
   value,
   owner,
   toggle,
+  frozen = false,
   open,
   setAttributes,
   modelSelected,
@@ -29,13 +30,15 @@ function DataModelTreeItem<
   value: DataModelAttribute;
   owner?: string;
   toggle: boolean;
+  frozen?: boolean;
   open?: () => void;
   setAttributes: Dispatch<SetStateAction<T[]>>;
   modelSelected: Array<string | undefined>;
   setModelSelected: Dispatch<SetStateAction<Array<string | undefined>>>;
   type?: 'childAttributes' | 'objectMember';
 }) {
-  const editMode = useDataModelStore((s) => s.editMode);
+  const isEditing = useDataModelStore((s) => s.editMode);
+  const editMode = isEditing && !frozen;
   const isActive = () => {
     const [selectedOwner, selectedId] = modelSelected;
     if (selectedOwner === owner && selectedId === id) {
@@ -176,6 +179,12 @@ function DataModelTreeItem<
         {renderLabel}
       </Button>
       {renderTreeItemController}
+      {isEditing && frozen && !owner && (
+        <Lock
+          className="text-muted-foreground mr-3 size-3.5 shrink-0"
+          aria-label="Existing attribute (read only)"
+        />
+      )}
     </div>
   );
 
@@ -191,6 +200,7 @@ function DataModelTreeItem<
             value={child.value ?? child}
             owner={owner ?? id}
             toggle={false}
+            frozen={frozen}
             setAttributes={setAttributes}
             modelSelected={modelSelected}
             setModelSelected={setModelSelected}

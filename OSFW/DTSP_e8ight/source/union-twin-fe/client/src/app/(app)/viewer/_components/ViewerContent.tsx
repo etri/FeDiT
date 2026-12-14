@@ -19,7 +19,6 @@ import {
   MODEL_NAMES,
 } from '@/app/(app)/viewer/_constants/modelNames';
 import { useModelLoadingTime } from '@/app/(app)/viewer/_hooks/useModelLoadingTime';
-import { StatusOverlay } from '@/components/common/StatusOverlay';
 import { EmbeddedApp } from '@/components/embedded/EmbeddedApp';
 import { useRuntimeConfig } from '@/components/providers/RuntimeConfigProvider';
 
@@ -46,8 +45,6 @@ export function ViewerContent() {
 
   return (
     <div className="bg-muted relative flex min-h-full w-full flex-col lg:h-full lg:overflow-hidden">
-      <StatusOverlay isVisible={!isModelLoaded} blur />
-
       <div className="flex w-full flex-col gap-4 p-4 lg:h-full lg:flex-row lg:overflow-hidden">
         <div className="flex min-h-0 grow flex-col gap-4">
           <div className="flex shrink-0 items-center gap-4">

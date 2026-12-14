@@ -1,5 +1,7 @@
 'use client';
 
+import { useDeferredValue, useMemo } from 'react';
+
 import { Card } from '@e8ight/ui/components/ui/card';
 import {
   Empty,
@@ -19,6 +21,7 @@ import { NoticesToolbar } from '@/app/(app)/noticeboard/_components/NoticesToolb
 import { PinnedNoticeRow } from '@/app/(app)/noticeboard/_components/PinnedNoticeRow';
 import { useNoticeSearch } from '@/app/(app)/noticeboard/_hooks/useNoticeSearch';
 import { PaginationFooter } from '@/components/common/PaginationFooter';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 import {
   useNoticesPageParam,
   useNoticesSortParam,
@@ -28,8 +31,14 @@ export default function NoticesList() {
   const { page, size, setPage, setSize } = useNoticesPageParam();
   const { sortBy, sortOrder, setSort } = useNoticesSortParam();
 
+  const params = useMemo(
+    () => ({ page, size, sortBy, sortOrder }),
+    [page, size, sortBy, sortOrder],
+  );
+  const deferredParams = useDeferredValue(params);
+
   const { data: noticesData } = useSuspenseQuery(
-    noticeQueries.list({ page, size, sortBy, sortOrder }),
+    noticeQueries.list(deferredParams),
   );
   const { data: notices, meta } = noticesData;
   const { keyword, setKeyword, results } = useNoticeSearch(notices);
@@ -47,7 +56,10 @@ export default function NoticesList() {
         onSortChange={setSort}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-1">
+      <StaleRegion
+        stale={params !== deferredParams}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-1"
+      >
         {results.length === 0 ? (
           <Empty className="h-80">
             <EmptyHeader>
@@ -98,7 +110,7 @@ export default function NoticesList() {
             ) : null}
           </div>
         )}
-      </div>
+      </StaleRegion>
 
       {meta.totalPages > 0 && (
         <PaginationFooter

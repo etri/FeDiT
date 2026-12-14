@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
 import {
   Breadcrumb,
@@ -14,8 +14,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from '@e8ight/ui/components/ui/empty';
-import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import {
   Table,
   TableBody,
@@ -25,8 +23,7 @@ import {
   TableRow,
 } from '@e8ight/ui/components/ui/table';
 import { useDebounce, useInfiniteScroll } from '@e8ight/ui/hooks';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { Database, RotateCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -41,6 +38,9 @@ import { useSwitchEntityTab } from '@/app/(app)/service/entities/_hooks/useSwitc
 import { useEntityTabStore } from '@/app/(app)/service/entities/_stores/useEntityTabStore';
 import { qQueryGenerator } from '@/app/(app)/service/entities/_utils/generator';
 import { entityPath } from '@/app/(app)/service/entities/_utils/paths';
+import { RegionError } from '@/components/common/RegionError';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+import { StaleRegion } from '@/components/ui/StaleRegion';
 
 import type {
   EntitiesRequestParamsType,
@@ -50,7 +50,6 @@ import type {
   EntityTabType,
   ModelInfoReturnTypeForEntity,
 } from '@/app/(app)/service/entities/_types/entity';
-import type { ApiError } from '@/types/error';
 
 interface IProps {
   modelInfo: ModelInfoReturnTypeForEntity;
@@ -123,7 +122,9 @@ function EntityList({ modelInfo, appendEntityTabList }: IProps) {
     hasNextPage,
     isFetchingNextPage,
     isPending,
+    isPlaceholderData,
     fetchNextPage,
+    refetch,
   } = useInfiniteQuery({
     ...entityQueries.list({
       contextId: contextId ?? '',
@@ -133,6 +134,7 @@ function EntityList({ modelInfo, appendEntityTabList }: IProps) {
       searchInfo: debouncedSearchInfo,
       requestConfig,
     }),
+    placeholderData: keepPreviousData,
   });
 
   const entitiesData = useMemo(
@@ -146,22 +148,6 @@ function EntityList({ modelInfo, appendEntityTabList }: IProps) {
       void fetchNextPage();
     },
   });
-
-  useEffect(() => {
-    if (!error) {
-      return;
-    }
-
-    let errMsg = 'err';
-
-    if (axios.isAxiosError(error)) {
-      const errorResponse = error.response?.data as ApiError | undefined;
-      errMsg = errorResponse?.title ?? 'Request failed';
-    }
-
-    toast.error('Something went wrong. Please contact support.');
-    console.error(errMsg);
-  }, [error]);
 
   const onSelectEntity = (entityId: string) => {
     if (!contextId || !modelId) {
@@ -248,7 +234,10 @@ function EntityList({ modelInfo, appendEntityTabList }: IProps) {
           />
         </section>
       )}
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <StaleRegion
+        stale={isPlaceholderData}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
         <div
           ref={(node) => {
             containerRef.current = node;
@@ -256,12 +245,16 @@ function EntityList({ modelInfo, appendEntityTabList }: IProps) {
           }}
           className="relative min-h-0 flex-1 overflow-y-auto [&_[data-slot=table-container]]:overflow-visible"
         >
-          <EntityListContent
-            entitiesData={entitiesData}
-            isPending={isPending}
-            routeEntityId={routeEntityId}
-            onSelectEntity={onSelectEntity}
-          />
+          {error && data === undefined ? (
+            <RegionError error={error} onRetry={() => void refetch()} />
+          ) : (
+            <EntityListContent
+              entitiesData={entitiesData}
+              isPending={isPending}
+              routeEntityId={routeEntityId}
+              onSelectEntity={onSelectEntity}
+            />
+          )}
           {(hasNextPage || isFetchingNextPage) && (
             <div
               ref={sentinelRef}
@@ -270,11 +263,11 @@ function EntityList({ modelInfo, appendEntityTabList }: IProps) {
                 entitiesData.length === 0 && 'h-full items-center',
               )}
             >
-              {isFetchingNextPage && <Spinner className="size-6" />}
+              {isFetchingNextPage && <DelayedSpinner className="size-6" />}
             </div>
           )}
         </div>
-      </section>
+      </StaleRegion>
     </div>
   );
 }

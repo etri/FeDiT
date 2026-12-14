@@ -1,10 +1,4 @@
-export interface AdminRole {
-  id: string;
-  name: string;
-  description: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import type { RoleName } from '@/apis/auth/auth.types';
 
 export interface AdminUser {
   id: string;
@@ -12,8 +6,7 @@ export interface AdminUser {
   name: string;
   organization: string | null;
   phoneNumber: string | null;
-  role: AdminRole;
-  roleId: string;
+  role: RoleName;
   isActive: boolean;
   deactivatedAt: string | null;
   deletionRequestedAt: string | null;
@@ -51,7 +44,7 @@ export interface UpdateUserPayload {
   name?: string;
   organization?: string | null;
   phoneNumber?: string | null;
-  roleId?: string;
+  role?: RoleName;
   isActive?: boolean;
 }
 
@@ -61,6 +54,6 @@ export interface CreateUserPayload {
   name: string;
   organization?: string | null;
   phoneNumber?: string | null;
-  roleId: string;
+  role: RoleName;
   isActive?: boolean;
 }

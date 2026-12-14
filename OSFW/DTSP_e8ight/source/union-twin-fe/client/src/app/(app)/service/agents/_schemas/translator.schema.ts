@@ -25,7 +25,7 @@ const DISTINCT_TOPICS_ERROR = {
 export const translatorCreateSchema = z
   .object({
     name: z.string().min(1, 'Name is required'),
-    modelType: z.string().min(1),
+    modelType: z.string().min(1, 'Model type is required'),
     ...topicFields,
     translateCode: z.string(),
   })
@@ -34,7 +34,7 @@ export const translatorCreateSchema = z
 export const translatorUpdateSchema = z
   .object({
     ...topicFields,
-    translateCode: z.string().min(1),
+    translateCode: z.string().min(1, 'Translate code is required'),
   })
   .refine(hasDistinctTopics, DISTINCT_TOPICS_ERROR);
 

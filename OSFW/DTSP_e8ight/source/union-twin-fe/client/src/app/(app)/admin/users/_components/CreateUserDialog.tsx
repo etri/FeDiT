@@ -30,7 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { Switch } from '@e8ight/ui/components/ui/switch';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
@@ -38,30 +37,27 @@ import { overlay } from 'overlay-kit';
 
 import { adminQueries, useCreateUserMutation } from '@/apis/admin';
 import { OrganizationSelect } from '@/app/(app)/admin/users/_components/OrganizationSelect';
+import { ROLE_LABELS } from '@/app/(app)/admin/users/_constants/users';
 import {
   createUserSchema,
   ORG_NONE_VALUE,
   ORG_OTHER_VALUE,
   resolveOrganization,
 } from '@/app/(app)/admin/users/_schemas/user.schema';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { CreateUserValues } from '@/app/(app)/admin/users/_schemas/user.schema';
-import type { AdminRole } from '@/types/admin';
 
-function CreateUserForm({
-  roles,
-  onClose,
-}: {
-  roles: AdminRole[];
-  onClose: (result: boolean) => void;
-}) {
+function CreateUserForm({ onClose }: { onClose: (result: boolean) => void }) {
   const createUser = useCreateUserMutation();
-  const { data: organizations = [], isLoading: orgsLoading } = useQuery(
-    adminQueries.organizations(),
-  );
-  const defaultRoleId =
-    roles.find((role) => role.name === 'VIEWER')?.id ?? roles[0]?.id ?? '';
+  const {
+    data: organizations,
+    isError: orgsFailed,
+    isFetching: orgsFetching,
+    refetch: refetchOrgs,
+  } = useQuery(adminQueries.organizations());
 
   const {
     register,
@@ -79,7 +75,7 @@ function CreateUserForm({
       organization: ORG_NONE_VALUE,
       customOrganization: '',
       phoneNumber: '',
-      roleId: defaultRoleId,
+      role: 'VIEWER',
       isActive: true,
     },
   });
@@ -97,7 +93,7 @@ function CreateUserForm({
           values.customOrganization,
         ),
         phoneNumber: values.phoneNumber || null,
-        roleId: values.roleId,
+        role: values.role,
         isActive: values.isActive,
       },
       { onSuccess: () => onClose(true) },
@@ -149,11 +145,7 @@ function CreateUserForm({
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="new-user-org">소속 기관</FieldLabel>
-              {orgsLoading ? (
-                <div className="flex h-8 items-center">
-                  <Spinner className="size-4" />
-                </div>
-              ) : (
+              {organizations ? (
                 <Controller
                   control={control}
                   name="organization"
@@ -166,6 +158,23 @@ function CreateUserForm({
                     />
                   )}
                 />
+              ) : orgsFailed ? (
+                <div className="flex h-8 items-center gap-2">
+                  <FieldError>소속 기관 목록을 불러오지 못했습니다</FieldError>
+                  <PendingButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pending={orgsFetching}
+                    onClick={() => refetchOrgs()}
+                  >
+                    다시 시도
+                  </PendingButton>
+                </div>
+              ) : (
+                <div className="flex h-8 items-center">
+                  <DelayedSpinner className="size-4" />
+                </div>
               )}
             </Field>
 
@@ -202,23 +211,23 @@ function CreateUserForm({
               <FieldLabel htmlFor="new-user-role">역할</FieldLabel>
               <Controller
                 control={control}
-                name="roleId"
+                name="role"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger id="new-user-role">
                       <SelectValue placeholder="역할을 선택하세요" />
                     </SelectTrigger>
                     <SelectContent>
-                      {roles.map((role) => (
-                        <SelectItem key={role.id} value={role.id}>
-                          {role.name}
+                      {Object.entries(ROLE_LABELS).map(([role, label]) => (
+                        <SelectItem key={role} value={role}>
+                          {label}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 )}
               />
-              <FieldError errors={[errors.roleId]} />
+              <FieldError errors={[errors.role]} />
             </Field>
 
             <Field orientation="horizontal">
@@ -254,15 +263,15 @@ function CreateUserForm({
             취소
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={createUser.isPending}>
-          {createUser.isPending ? <Spinner className="size-4" /> : '생성'}
-        </Button>
+        <PendingButton type="submit" pending={createUser.isPending}>
+          생성
+        </PendingButton>
       </DialogFooter>
     </form>
   );
 }
 
-export function openCreateUserDialog(roles: AdminRole[]) {
+export function openCreateUserDialog() {
   return overlay.openAsync<boolean>(({ isOpen, close }) => (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close(false)}>
       <DialogContent className="flex max-h-[85svh] flex-col sm:max-w-2xl">
@@ -272,7 +281,7 @@ export function openCreateUserDialog(roles: AdminRole[]) {
             관리자 권한으로 새 사용자 계정과 역할을 생성합니다
           </DialogDescription>
         </DialogHeader>
-        <CreateUserForm roles={roles} onClose={close} />
+        <CreateUserForm onClose={close} />
       </DialogContent>
     </Dialog>
   ));

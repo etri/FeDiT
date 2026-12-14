@@ -12,6 +12,7 @@ export function usePostAttrMutation() {
 
   return useMutation({
     mutationFn: postAttrData,
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: attributeKeys.all });
     },
@@ -23,6 +24,7 @@ export function usePutAttrMutation() {
 
   return useMutation({
     mutationFn: putAttrData,
+    meta: { silent: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: attributeKeys.all });
     },

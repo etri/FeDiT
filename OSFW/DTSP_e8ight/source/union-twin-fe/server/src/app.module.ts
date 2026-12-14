@@ -7,19 +7,17 @@ import { ThrottlerModule, seconds } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AuthModule } from './auth/auth.module';
-import { IdentityThrottlerGuard } from './common/guards/identity-throttler.guard';
-import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { SessionAuthGuard } from './common/guards/session-auth.guard';
 import { baselineMigrationsIfNeeded } from './database-baseline';
 import { NoticesModule } from './notices/notices.module';
 import { OrganizationsModule } from './organizations/organizations.module';
-import { RolesModule } from './roles/roles.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    ThrottlerModule.forRoot([{ ttl: seconds(60), limit: 120 }]),
+    ThrottlerModule.forRoot([{ ttl: seconds(60), limit: 10 }]),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: async (configService: ConfigService) => {
@@ -56,13 +54,11 @@ import { UsersModule } from './users/users.module';
     }),
     AuthModule,
     UsersModule,
-    RolesModule,
     NoticesModule,
     OrganizationsModule,
   ],
   providers: [
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
-    { provide: APP_GUARD, useClass: IdentityThrottlerGuard },
+    { provide: APP_GUARD, useClass: SessionAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

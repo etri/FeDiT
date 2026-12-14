@@ -17,8 +17,6 @@ import { getQueryClient } from '@/lib/get-query-client';
 
 import type { Metadata } from 'next';
 
-export const revalidate = 60;
-
 export async function generateMetadata({
   params,
 }: {
@@ -54,7 +52,7 @@ export default async function NoticeDetailPage({
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <div className="p-6">
-        <ErrorBoundary fallback={<QueryErrorFallback />}>
+        <ErrorBoundary resetKeys={[id]} fallback={<QueryErrorFallback />}>
           <Suspense fallback={<NoticeDetailSkeleton />}>
             <NoticeDetail id={id} />
           </Suspense>

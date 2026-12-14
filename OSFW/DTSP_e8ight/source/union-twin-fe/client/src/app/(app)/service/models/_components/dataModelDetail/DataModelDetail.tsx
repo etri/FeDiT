@@ -3,11 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-} from '@e8ight/ui/components/ui/alert';
+import { Alert, AlertDescription } from '@e8ight/ui/components/ui/alert';
 import { Badge } from '@e8ight/ui/components/ui/badge';
 import { Button } from '@e8ight/ui/components/ui/button';
 import { openConfirmDialog } from '@e8ight/ui/components/ui/confirm-dialog';
@@ -17,12 +13,15 @@ import {
   ResizablePanelGroup,
 } from '@e8ight/ui/components/ui/resizable';
 import { toast } from '@e8ight/ui/components/ui/sonner';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useIsMobile } from '@e8ight/ui/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { AlertCircle, X } from 'lucide-react';
-import { useParams, useRouter } from 'next/navigation';
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
+import { AlertCircle } from 'lucide-react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
 import { useReenrollContextModelMutation } from '@/apis/context';
 import { dtmetaKeys } from '@/apis/dtmeta';
@@ -32,9 +31,11 @@ import {
   usePutModelReadyMutation,
   useDeleteModelMutation,
 } from '@/apis/model';
+import { getModel } from '@/apis/model/modelApi';
 import DataModelAttribute from '@/app/(app)/service/models/_components/dataModelDetail/DataModelAttribute';
 import DataModelInfo from '@/app/(app)/service/models/_components/dataModelDetail/DataModelInfo';
 import DataModelTitle from '@/app/(app)/service/models/_components/dataModelDetail/DataModelTitle';
+import DataModelVersionSelect from '@/app/(app)/service/models/_components/dataModelDetail/DataModelVersionSelect';
 import { openFederatedTwinObjectDialog } from '@/app/(app)/service/models/_components/dataModelDetail/FederatedTwinObjectDialog';
 import DataModelTree from '@/app/(app)/service/models/_components/dataModelTree/DataModelTree';
 import { useModel } from '@/app/(app)/service/models/_hooks/useModel';
@@ -44,32 +45,73 @@ import {
 } from '@/app/(app)/service/models/_schemas/dataModel.schema';
 import { useDataModelStore } from '@/app/(app)/service/models/_stores/useDataModelStore';
 import { attributesToArray } from '@/app/(app)/service/models/_utils/dataModelUtils';
-import { syncFederatedTwinSchema } from '@/app/(app)/service/models/_utils/syncFederatedTwinSchema';
+import {
+  syncFederatedTwinSchema,
+  syncLinkedFederatedTwinSchemas,
+} from '@/app/(app)/service/models/_utils/syncFederatedTwinSchema';
 import { useRuntimeConfig } from '@/components/providers/RuntimeConfigProvider';
+import { PendingButton } from '@/components/ui/PendingButton';
 
 import type { DataModelAttributeFormatted } from '@/types/dataModel';
 
 const getErrorDetail = (err: unknown) =>
   (err as { response?: { data?: { detail?: string } } }).response?.data?.detail;
 
+const compareVersionDesc = (a: string, b: string) => {
+  const [aMajor = 0, aMinor = 0] = a.split('.').map(Number);
+  const [bMajor = 0, bMinor = 0] = b.split('.').map(Number);
+  return bMajor - aMajor || bMinor - aMinor;
+};
+
 function DataModelDetail() {
   const modelId = useParams<{ modelId?: string[] }>().modelId?.[0];
+  const version = useSearchParams().get('version') ?? undefined;
 
   if (!modelId) {
     return null;
   }
 
-  return <DataModelDetailContent modelId={modelId} />;
+  return (
+    <DataModelDetailContent
+      key={`${modelId}@${version ?? 'latest'}`}
+      modelId={modelId}
+      version={version}
+    />
+  );
 }
 
-function DataModelDetailContent({ modelId }: { modelId: string }) {
-  const { data } = useSuspenseQuery(modelQueries.detail(modelId));
+function DataModelDetailContent({
+  modelId,
+  version,
+}: {
+  modelId: string;
+  version: string | undefined;
+}) {
+  const { data } = useSuspenseQuery(modelQueries.detail(modelId, version));
+  const { data: versions = [] } = useQuery({
+    ...modelQueries.versions(modelId),
+    select: (items) =>
+      [...items].sort((a, b) => compareVersionDesc(a.version, b.version)),
+  });
+  const latestVersion = versions[0]?.version;
+  const isReadOnly = version !== undefined && version !== latestVersion;
+  const previousVersion = isReadOnly ? undefined : versions[1]?.version;
+  const { data: previousVersionModel } = useQuery({
+    ...modelQueries.detail(modelId, previousVersion),
+    enabled: previousVersion !== undefined,
+  });
+  const previousModel = previousVersion ? previousVersionModel : undefined;
+  const isPreviousModelPending =
+    previousVersion !== undefined && previousModel === undefined;
 
   const modelSelected = useDataModelStore((s) => s.modelSelected);
   const setModelSelected = useDataModelStore((s) => s.setModelSelected);
   const editMode = useDataModelStore((s) => s.editMode);
   const setEditMode = useDataModelStore((s) => s.setEditMode);
   const setModelAttribute = useDataModelStore((s) => s.setModelAttribute);
+  const setFrozenAttributeIds = useDataModelStore(
+    (s) => s.setFrozenAttributeIds,
+  );
   const modelAttribute = useDataModelStore((s) => s.modelAttribute);
   const putModelReadyMutation = usePutModelReadyMutation();
   const versionUpMutation = usePostModelVersionUpMutation();
@@ -94,7 +136,11 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
     setModelAttribute(attributesToArray(data.attributeNames, data.attributes));
   }, [data, setModelAttribute]);
 
-  const { update } = useModel();
+  useEffect(() => {
+    setFrozenAttributeIds(Object.keys(previousModel?.attributes ?? {}));
+  }, [previousModel, setFrozenAttributeIds]);
+
+  const { update, isUpdating } = useModel();
 
   const methods = useForm<DataModelFormValues>({
     resolver: zodResolver(dataModelSchema),
@@ -106,6 +152,15 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
       reference: data.reference || [],
     },
   });
+
+  const handleVersionChange = (nextVersion: string) => {
+    const basePath = `/service/models/${encodeURIComponent(modelId)}`;
+    router.replace(
+      nextVersion === latestVersion
+        ? basePath
+        : `${basePath}?version=${encodeURIComponent(nextVersion)}`,
+    );
+  };
 
   const handleEdit = () => {
     backupAttributesRef.current = structuredClone(modelAttribute);
@@ -123,11 +178,38 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
   };
 
   const onSubmit = async (values: DataModelFormValues) => {
+    setErrorMessage('');
+    const currentIds = new Set(modelAttribute.map((attribute) => attribute.id));
+    const missingIds = Object.keys(previousModel?.attributes ?? {}).filter(
+      (attributeId) => !currentIds.has(attributeId),
+    );
+    if (missingIds.length > 0) {
+      setErrorMessage(
+        `버전업한 모델은 기존 속성을 삭제할 수 없습니다: ${missingIds.join(', ')}`,
+      );
+      return;
+    }
     const result = await update(values, data.required);
     if (!result.ok) {
       setErrorMessage(result.message);
+      return;
     }
     setEditMode(false);
+    try {
+      const count = await syncLinkedFederatedTwinSchemas(
+        await getModel({ dataModelId: modelId }),
+      );
+      if (count > 0) {
+        queryClient.invalidateQueries({ queryKey: dtmetaKeys.all });
+        toast.success(
+          `Updated schemaInformation of ${count} linked federated object(s).`,
+        );
+      }
+    } catch {
+      toast.error(
+        'Model is saved, but updating linked federated twin metadata failed.',
+      );
+    }
   };
 
   const handleDelete = async () => {
@@ -141,12 +223,16 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
     if (!confirmed) {
       return;
     }
+    setErrorMessage('');
     try {
       const res = await deleteModelMutation.mutateAsync(modelId);
       toast.success(String(res));
       router.push('/service/models');
     } catch (err: unknown) {
-      setErrorMessage(getErrorDetail(err) ?? 'Failed to delete');
+      setErrorMessage(
+        getErrorDetail(err) ??
+          'Failed to delete the data model. Please try again.',
+      );
     }
   };
 
@@ -160,6 +246,7 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
     if (!confirmed) {
       return;
     }
+    setErrorMessage('');
     try {
       await versionUpMutation.mutateAsync({
         id: data.id,
@@ -177,7 +264,9 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
     } catch (err: unknown) {
       setErrorMessage(
         getErrorDetail(err) ??
-          (err instanceof Error ? err.message : 'Failed to version up'),
+          (err instanceof Error
+            ? err.message
+            : 'Failed to version up the data model. Please try again.'),
       );
     }
   };
@@ -191,6 +280,7 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
     if (!choice) {
       return;
     }
+    setErrorMessage('');
     setIsReadying(true);
     try {
       if (choice !== 'none') {
@@ -203,24 +293,21 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
       const res = await putModelReadyMutation.mutateAsync(data.type);
       toast.success(String(res));
 
-      try {
-        const contextUrls = await reenrollContextModelMutation.mutateAsync(
-          data.type,
-        );
-        if (contextUrls.length > 0) {
-          toast.success(
-            `Re-enrolled this model in ${contextUrls.length} context(s).`,
-          );
-        }
-      } catch (err: unknown) {
-        toast.error(
-          getErrorDetail(err) ??
-            'Model is ready, but re-enrolling it in its contexts failed.',
-        );
-      }
+      reenrollContextModelMutation.mutate(data.type, {
+        onSuccess: (contextUrls) => {
+          if (contextUrls.length > 0) {
+            toast.success(
+              `Re-enrolled this model in ${contextUrls.length} context(s).`,
+            );
+          }
+        },
+      });
     } catch (err: unknown) {
       setErrorMessage(
-        getErrorDetail(err) ?? (err instanceof Error ? err.message : ''),
+        getErrorDetail(err) ??
+          (err instanceof Error
+            ? err.message
+            : 'Failed to change status to Ready. Please try again.'),
       );
     } finally {
       setIsReadying(false);
@@ -231,13 +318,24 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
     <FormProvider {...methods}>
       <form
         className="flex h-full w-full flex-col"
-        onSubmit={methods.handleSubmit(onSubmit, () =>
-          toast.error('Please check the form fields.'),
-        )}
+        onSubmit={methods.handleSubmit(onSubmit)}
       >
         <div className="flex shrink-0 items-center gap-2 px-4 pt-4 pb-2">
           <DataModelTitle id={data.type} uri={data.id} isReady={data.isReady} />
+          <DataModelVersionSelect
+            version={data.version}
+            latestVersion={latestVersion}
+            versions={versions}
+            onChange={handleVersionChange}
+          />
+          {isReadOnly && <Badge variant="outline">Read only</Badge>}
           {editMode && <Badge variant="secondary">Editing</Badge>}
+          {editMode && previousModel && (
+            <span className="text-muted-foreground text-xs">
+              v{previousModel.version}의 기존 속성은 유지되며 새 속성 추가만
+              가능합니다
+            </span>
+          )}
         </div>
         <ResizablePanelGroup
           direction={isMobile ? 'vertical' : 'horizontal'}
@@ -249,15 +347,6 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
                 <Alert variant="destructive">
                   <AlertCircle className="size-4" />
                   <AlertDescription>{errorMessage}</AlertDescription>
-                  <AlertAction>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={() => setErrorMessage('')}
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </AlertAction>
                 </Alert>
               )}
               <DataModelInfo />
@@ -278,7 +367,11 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
           </ResizablePanel>
         </ResizablePanelGroup>
         <div className="flex shrink-0 justify-end gap-2 px-4 py-3">
-          {editMode ? (
+          {isReadOnly ? (
+            <span className="text-muted-foreground text-xs">
+              이전 버전은 조회만 가능합니다. 수정하려면 최신 버전을 선택하세요.
+            </span>
+          ) : editMode ? (
             <>
               <Button
                 type="button"
@@ -288,54 +381,47 @@ function DataModelDetailContent({ modelId }: { modelId: string }) {
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm">
+              <PendingButton type="submit" size="sm" pending={isUpdating}>
                 Save
-              </Button>
+              </PendingButton>
             </>
           ) : (
             <>
-              <Button
+              <PendingButton
                 type="button"
                 variant="destructive"
                 size="sm"
-                disabled={deleteModelMutation.isPending}
+                pending={deleteModelMutation.isPending}
                 onClick={handleDelete}
               >
-                {deleteModelMutation.isPending ? (
-                  <Spinner className="size-4" />
-                ) : (
-                  'Delete'
-                )}
-              </Button>
+                Delete
+              </PendingButton>
               {data.isReady ? (
-                <Button
+                <PendingButton
                   type="button"
                   size="sm"
-                  disabled={versionUpMutation.isPending}
+                  pending={versionUpMutation.isPending}
                   onClick={handleVersionUp}
                 >
-                  {versionUpMutation.isPending ? (
-                    <Spinner className="size-4" />
-                  ) : (
-                    'Version up to edit'
-                  )}
-                </Button>
+                  Version up to edit
+                </PendingButton>
               ) : (
                 <>
-                  <Button
+                  <PendingButton
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={isReadying || putModelReadyMutation.isPending}
+                    pending={isReadying || putModelReadyMutation.isPending}
                     onClick={handleChangeReady}
                   >
-                    {isReadying || putModelReadyMutation.isPending ? (
-                      <Spinner className="size-4" />
-                    ) : (
-                      'Change status to Ready'
-                    )}
-                  </Button>
-                  <Button type="button" size="sm" onClick={handleEdit}>
+                    Change status to Ready
+                  </PendingButton>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isPreviousModelPending}
+                    onClick={handleEdit}
+                  >
                     Edit
                   </Button>
                 </>

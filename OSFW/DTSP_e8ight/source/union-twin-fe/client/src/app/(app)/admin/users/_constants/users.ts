@@ -1,3 +1,4 @@
+import type { RoleName } from '@/apis/auth/auth.types';
 import type { SortOrder } from '@/app/(app)/admin/_types/admin';
 
 export const DEFAULT_USERS_QUERY = {
@@ -18,17 +19,12 @@ export const TABLE_HEADERS = [
 
 export const PAGE_SIZES = [10, 20, 50] as const;
 
-export const ROLE_BADGE_VARIANT: Record<
-  string,
-  'default' | 'secondary' | 'outline'
-> = {
+export const ROLE_BADGE_VARIANT: Record<RoleName, 'default' | 'outline'> = {
   ADMIN: 'default',
-  EDITOR: 'secondary',
   VIEWER: 'outline',
 };
 
-export const ROLE_LABELS: Record<string, string> = {
+export const ROLE_LABELS: Record<RoleName, string> = {
   ADMIN: '관리자',
-  EDITOR: '편집자',
   VIEWER: '뷰어',
 };

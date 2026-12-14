@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@e8ight/ui/components/ui/select';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { useQuery } from '@tanstack/react-query';
 import { overlay } from 'overlay-kit';
 
@@ -28,6 +27,8 @@ import {
   entityAccessUrl,
   modelTypeToDtoid,
 } from '@/app/(app)/service/models/_utils/federatedTwinId';
+import { RegionError } from '@/components/common/RegionError';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
 
 import type { FederatedDigitalTwinObject, FederatedTwin } from '@/apis/dtmeta';
 import type { FederatedTwinSyncTarget } from '@/app/(app)/service/models/_utils/syncFederatedTwinSchema';
@@ -85,7 +86,9 @@ function FederatedTwinObjectDialogBody({
   onConfirm: (choice: FederatedTwinObjectChoice) => void;
   onCancel: () => void;
 }) {
-  const { data, isPending, error } = useQuery(dtmetaQueries.federatedTwins());
+  const { data, isPending, error, refetch } = useQuery(
+    dtmetaQueries.federatedTwins(),
+  );
   const [selected, setSelected] = useState<string>();
 
   const twins = data?.responseData ?? [];
@@ -96,13 +99,15 @@ function FederatedTwinObjectDialogBody({
     <>
       {isPending && (
         <div className="flex justify-center py-6">
-          <Spinner className="size-6" />
+          <DelayedSpinner className="size-6" />
         </div>
       )}
-      {error && (
-        <p className="text-destructive text-sm">
-          Failed to load federated digital twins. {error.message}
-        </p>
+      {error && !data && (
+        <RegionError
+          error={error}
+          onRetry={() => void refetch()}
+          title="연합 디지털 트윈 목록을 불러오지 못했습니다"
+        />
       )}
       {data && (
         <Select value={value} onValueChange={setSelected}>
@@ -156,7 +161,7 @@ function FederatedTwinObjectDialogBody({
         </DialogClose>
         <Button
           type="button"
-          disabled={isPending}
+          disabled={!data}
           onClick={() => onConfirm(choice)}
         >
           Confirm

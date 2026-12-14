@@ -6,7 +6,7 @@ import {
   loginSchema,
   type LoginFormData,
 } from '@/app/(auth)/_schemas/auth.schema';
-import { setAuthCookies, bffUrl } from '@/lib/auth-cookies';
+import { setSessionCookie, bffUrl } from '@/lib/auth-cookies';
 
 type LoginActionResult = { ok: true } | { ok: false; errorCode: string };
 
@@ -39,8 +39,7 @@ export async function loginAction(
     return { ok: false, errorCode };
   }
 
-  const { accessToken, refreshToken } = json;
-  await setAuthCookies(accessToken, refreshToken);
+  await setSessionCookie(json.sessionToken);
 
   return { ok: true };
 }

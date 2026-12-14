@@ -11,6 +11,8 @@ import {
 } from '@e8ight/ui/components/ui/select';
 import { cn } from 'cn';
 
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
+
 interface SelectOption {
   value: string;
   label: string;
@@ -24,6 +26,7 @@ interface InputRendererProps {
   error?: boolean;
   placeholder?: string;
   options?: readonly SelectOption[];
+  loading?: boolean;
   className?: string;
 }
 
@@ -34,6 +37,7 @@ function InputRenderer({
   error,
   placeholder,
   options,
+  loading = false,
   className,
 }: InputRendererProps) {
   if (type === 'checkbox') {
@@ -52,7 +56,14 @@ function InputRenderer({
     return (
       <Select value={String(value ?? '')} onValueChange={onChange}>
         <SelectTrigger aria-invalid={error} className={cn('w-full', className)}>
-          <SelectValue placeholder={selectedOption?.label ?? 'Select...'} />
+          <SelectValue
+            placeholder={
+              <>
+                {selectedOption?.label ?? 'Select...'}
+                {loading && <DelayedSpinner className="size-3.5" />}
+              </>
+            }
+          />
         </SelectTrigger>
         <SelectContent>
           {options

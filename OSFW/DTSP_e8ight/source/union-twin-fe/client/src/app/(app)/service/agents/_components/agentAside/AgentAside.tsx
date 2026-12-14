@@ -92,6 +92,7 @@ function AgentAsideList({
         onClick: () => void openIngestFlowGuideDialog(),
       }}
       pagination={pagination}
+      stale={pagination.page !== deferredPage || debouncedWord !== deferredWord}
     />
   );
 }

@@ -10,11 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@e8ight/ui/components/ui/dialog';
-import { Spinner } from '@e8ight/ui/components/ui/spinner';
 import { ErrorBoundary, Suspense } from '@suspensive/react';
 
 import { ContextSelector } from '@/app/(app)/service/contexts/_components/ContextSelector';
 import { QueryErrorFallback } from '@/components/common/QueryErrorFallback';
+import { DelayedSpinner } from '@/components/ui/DelayedSpinner';
 
 import type { ContextModel } from '@/types/context';
 
@@ -45,7 +45,7 @@ export function ContextDataModelPickerDialog({
             <Suspense
               fallback={
                 <div className="flex min-h-[11rem] flex-1 items-center justify-center">
-                  <Spinner className="text-muted-foreground size-6" />
+                  <DelayedSpinner className="text-muted-foreground size-6" />
                 </div>
               }
             >
