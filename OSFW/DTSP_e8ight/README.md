@@ -48,7 +48,7 @@ cd ../fdt-service-frontend
 | `dataAuth` | 인증·인가 | Jib |
 | `file-service` | 파일 업로드·다운로드 | Jib |
 | `fdt-service` | FDT 뷰어 | Jib |
-| `union-twin-fe` | 연합트윈 화면 + BFF (모노레포) | Dockerfile |
+| `union-twin` | 연합트윈 화면 + BFF (모노레포) | Dockerfile |
 
 소스에서 이미지를 만드는 방법은 [install/image-bundle/README.md](install/image-bundle/README.md).
 
