@@ -307,8 +307,8 @@ cmd("sudo apt update && sudo apt install -y docker.io docker-compose-v2",
 step("저장소 내려받기 (반드시 WSL 파일시스템 안에)")
 cmd("git config --global core.autocrlf input   # 줄바꿈이 CRLF 로 바뀌는 것을 막는다",
     "git lfs install",
-    "git clone <저장소> ~/DTSP_연합",
-    "cd ~/DTSP_연합/install")
+    "git clone https://github.com/etri/FeDiT.git ~/FeDiT",
+    "cd ~/FeDiT/OSFW/DTSP_e8ight/install")
 note("/mnt/c/... 에 두면 I/O 가 느리고 파일 권한이 꼬여 볼륨 마운트가 실패한다.")
 note(".env 의 REPO 도 WSL 내부 경로(/data/ndxpro)로 둔다. 이후 설치 절차는 리눅스와 동일하다.")
 

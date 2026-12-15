@@ -7,11 +7,12 @@ DTSP 저장소의 설치 모듈이다. 플랫폼 소개와 전체 구성은 [../
 환경변수는 두 쪽이 함께 쓰는 **최상위 `.env` 한 파일**만 사용한다.
 
 ```
-q연합트윈/
+install/
 ├── .env.example              복사해서 .env 로 사용. 두 쪽이 같이 참조한다
 ├── docs/                     상세 문서
+├── images/                   사내 이미지 13개 묶음. 0-init.sh 가 적재한다
 │
-├── image-bundle/             이미지 묶음 제작·갱신 (사내 전용, 설치와 무관)
+├── image-bundle/             이미지 묶음 제작·갱신 (설치와 무관)
 │
 ├── fdt-service-backend/      DB · Kafka · NDXPro 코어 · 파일 서비스 · FDT 뷰어
 │   ├── install/              0-init  1-db  2-kafka  3-ndxpro  9-clean
@@ -332,8 +333,8 @@ sudo usermod -aG docker $USER      # 로그아웃 후 다시 접속
 
 # 3) 저장소는 WSL 파일시스템 안에 둔다
 git config --global core.autocrlf input   # 줄바꿈이 CRLF 로 바뀌는 것을 막는다
-git clone <저장소> ~/DTSP_연합
-cd ~/DTSP_연합/install
+git clone https://github.com/etri/FeDiT.git ~/FeDiT
+cd ~/FeDiT/OSFW/DTSP_e8ight/install
 ```
 
 | 항목 | 주의 |

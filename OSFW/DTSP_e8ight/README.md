@@ -1,6 +1,6 @@
 # DTSP — 디지털 연합트윈 서비스 플랫폼
 
-> **연합트윈 서비스 플랫폼(Fedit) 프레임워크 메인 모듈**
+> **연합트윈 서비스 플랫폼(FeDiT) 프레임워크 메인 모듈**
 >
 > 플랫폼에 등록된 디지털 트윈들의 객체정보를 재사용하고, 새로운 연합트윈 응용서비스 개발과
 > 운영을 위한 디지털 트윈 저작도구 및 예측 분석 기술을 통합하여 제공합니다.
@@ -10,15 +10,17 @@
 ## 저장소 구성
 
 ```
-DTSP_연합/
-├── install/     설치·배포 일습 (compose, 스크립트, 이미지 묶음, 문서)
+FeDiT/OSFW/DTSP_e8ight/
+├── install/     설치·배포 일습 (compose, 스크립트, 문서)
+│   └── images/  미리 빌드한 이미지 묶음 (2026-12-16 생성)
 └── source/      각 서비스 소스코드
 ```
 
 ### install/
 
 ```bash
-cd install
+git clone https://github.com/etri/FeDiT.git    # 이미지 묶음(약 1.9GB) 포함
+cd FeDiT/OSFW/DTSP_e8ight/install
 cp .env.example .env && vi .env    # 서버 주소와 비밀번호·토큰(CHANGE_ME)을 채운다
 
 cd fdt-service-backend
@@ -97,4 +99,5 @@ cd ../fdt-service-frontend
 | [install/README.md](install/README.md) | 설치 절차, 고쳐야 할 값, 운영 명령 |
 | [install/docs/reference.md](install/docs/reference.md) | 포트 목록, 트러블슈팅, 이미지 묶음 제작, 변경 이력 |
 | `install/docs/디지털연합트윈_설치_해설서.docx` | 배포용 Word 문서 |
-| [install/image-bundle/README.md](install/image-bundle/README.md) | 이미지 묶음 제작·갱신 (사내) |
+| `install/docs/install-manual.html` | 설치 해설서 HTML 판 |
+| [install/image-bundle/README.md](install/image-bundle/README.md) | 이미지 묶음 제작·갱신 (레지스트리에서 받기는 사내 전용, 소스 빌드는 어디서나) |
