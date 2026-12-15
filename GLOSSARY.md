@@ -45,3 +45,4 @@
 | DEM | Discrete Element Method | 개별요소법. 입자 단위의 거동을 계산하며, FeDiT에는 유체와 입자를 함께 해석하는 연성 모델이 있다. |
 | VTK | Visualization Toolkit | 시각화 도구 및 관련 데이터 형식. PPAT 웹 구현에서 해석 결과에 사용하는 형식으로 언급된다. |
 | CUDA | Compute Unified Device Architecture | NVIDIA GPU용 병렬 컴퓨팅 플랫폼. LBM 등 물리 해석을 GPU에서 가속하는 데 사용한다. |
+| 다성분유동 | multi-component flow | 계면을 갖는 여러가지 성분의 유체의 움직임을 예측하는 솔버로 사용된다. |
