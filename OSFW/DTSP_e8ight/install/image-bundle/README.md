@@ -45,7 +45,7 @@ cp bundle.env.example bundle.env    # 소스 경로는 이미 채워져 있다
 | Jib (gradle) | NDXPro 코어 9개 + fdt-service | `./gradlew jibDockerBuild -Djib.from.platforms=linux/amd64` |
 | Docker Hub | postgres·mongo·redis·httpd·nginx·kafka-ui | `docker pull --platform linux/amd64` |
 
-**연합트윈 화면과 BFF 는 하나의 모노레포**(`source/union-twin-fe`)에서 `--target` 으로 나눠 빌드한다.
+**연합트윈 화면과 BFF 는 하나의 모노레포**(`source/union-twin`)에서 `--target` 으로 나눠 빌드한다.
 `bundle.env` 의 `OPT_UNION_TWIN_FE` / `OPT_UNION_TWIN_BE` 가 그 인자를 담고 있다(Jenkinsfile 과 동일).
 
 FDT 뷰어 소스는 `source/fdt-service` 다 (jib 대상 이미지 `.../fdt-service:v1.1`).
