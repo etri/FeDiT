@@ -44,3 +44,4 @@
 | LBM | Lattice Boltzmann Method | 격자 볼츠만 방법. OPFW에서 다성분·다상 유동, 확산, 열전달 등 물리 해석에 사용한다. |
 | DEM | Discrete Element Method | 개별요소법. 입자 단위의 거동을 계산하며, FeDiT에는 유체와 입자를 함께 해석하는 연성 모델이 있다. |
 | VTK | Visualization Toolkit | 시각화 도구 및 관련 데이터 형식. PPAT 웹 구현에서 해석 결과에 사용하는 형식으로 언급된다. |
+| CUDA | Compute Unified Device Architecture | NVIDIA GPU용 병렬 컴퓨팅 플랫폼. LBM 등 물리 해석을 GPU에서 가속하는 데 사용한다. |
