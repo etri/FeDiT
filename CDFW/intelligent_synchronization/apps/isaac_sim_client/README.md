@@ -22,14 +22,44 @@
 ## 작동 원리
 
 * 기본 Zenoh 토픽은 `meta-sejong/scene/v1`입니다.
-* Zenoh callback은 최신 Scene 하나만 queue에 저장합니다.
-* Isaac Sim update loop가 queue를 소비하므로 네트워크 스레드에서 USD를 직접
-* Isaac Sim update loop가 queue를 소비하므로 네트워크 스레드에서 USD를 직접
-  수정하지 않습니다.
-* 수신된 `global_id`별로 `/World/MetaSejong_People/Person_<id>` 캡슐을
-  생성하거나 이동합니다.
-* 현재 단계에서는 `root.position`만 표시합니다. skeleton은 통신과 좌표 정렬을
-  확인한 다음 추가합니다.
+* 수신된 최신 Scene 하나만 queue에 저장하며,
+  새로운 Scene 수신 시 기존 대기 데이터를 제거합니다.
+* Isaac Sim update loop에서 Scene을 소비하여
+  USD Stage에 반영합니다.
+* 네트워크 수신 스레드에서는 USD Stage를
+  직접 수정하지 않습니다.
+* 수신된 `global_id`별로 사람 객체를 생성하고
+  `root.position`을 기반으로 위치를 갱신합니다.
+* 유효한 Pose 데이터가 존재하면 15개 관절과
+  관절 간 연결 구조를 Skeleton으로 시각화합니다.
+* Pose가 없거나 유효하지 않은 경우
+  Fallback Capsule을 표시합니다.
+
+### 좌표계 및 단위 정합
+
+서버에서 전달되는 위치 좌표는 mm 단위이며,
+USD Stage의 길이 단위는 `metersPerUnit`
+설정에 따라 달라집니다.
+
+| metersPerUnit | Stage 단위 | 1000 mm 변환 결과 |
+| --- | --- | --- |
+| 1.0 | m | 1 |
+| 0.01 | cm | 100 |
+| 0.001 | mm | 1000 |
+
+좌표 변환 관계는 다음과 같습니다.
+
+    stage_position = position_mm / (1000 * metersPerUnit)
+
+Skeleton의 관절 위치는 각 사람의 root 위치를
+기준으로 상대 좌표로 변환합니다.
+
+단위 변환과 함께 서버의 보정 좌표계와
+`/World/MetaSejong_People`의 좌표계가
+일치하는지 확인해야 합니다.
+
+USD Stage의 원점, 축 방향(Z-up) 및
+부모 Xform의 변환 설정도 확인해야 합니다.
 
 ## 시작하기 전에
 
