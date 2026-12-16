@@ -39,6 +39,7 @@
 | RTSP | Real-Time Streaming Protocol | 미디어 스트림을 제어하는 프로토콜. 지능형 동기화 엔진이 처리하는 카메라 입력에 쓰인다. |
 | LOD | Level of Detail | 표현의 상세도 수준. 지능형 동기화 엔진의 서버 처리 흐름에서 `Rank/LOD`로 표시된다. |
 | CAD | Computer-Aided Design | 컴퓨터 지원 설계. DTVS는 브라우저에서 CAD 모델을 조회하고 조작할 수 있게 한다. |
+| STL | Stereolithography | 3D 형상의 표면을 삼각형 면으로 표현하는 파일 형식. OPFW 물리 해석 예제에서 유체·고체·입자 영역의 형상을 입력하는 데 사용한다. |
 | WebGL | Web Graphics Library | 웹 브라우저에서 그래픽을 렌더링하는 API. DTVS가 3D 형상을 화면에 그릴 때 사용한다. |
 | HMF | 문서에서 사용하는 3D 형상 파일 표기 | 변환된 3D 형상 데이터를 담아 DTVS의 브라우저 뷰어로 전달하는 형식. |
 | CFD | Computational Fluid Dynamics | 전산유체역학. 유체 흐름 등을 수치적으로 해석하며, PPAT 웹 구현에서 관련 해석과 결과 시각화를 제공한다. |
