@@ -2,7 +2,7 @@
   "serverip": "{server ip}",
   "serverport": 33000,
   "dbUserId": "hubsecurity_manager",
-  "dbUserPwd": "rhksflwk1!",
+  "dbUserPwd": "{HUBSECURITY_PASSWORD}",
   "dbHost": "{server ip}",
   "dbName": "hubsecurity",
   "dbPort": 5432,

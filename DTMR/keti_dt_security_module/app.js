@@ -64,7 +64,8 @@ app.use(session({
     pool : pgPool,          // Connection pool
     tableName : 'session'   // Use another table-name than the default "session" one
   }),
-  secret: 'cityhubaas%^#!!',
+  // 세션 쿠키 서명 키: SESSION_SECRET 으로 지정. 없으면 기동마다 임의 생성한다.
+  secret: serverInfo.sessionSecret || require('crypto').randomBytes(32).toString('hex'),
   resave: true,
   saveUninitialized: true,
   cookie: { maxAge: 10 * 30 * 1000 * 3} // 15 minutes

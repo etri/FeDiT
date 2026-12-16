@@ -16,4 +16,6 @@ RUN npm install && apk del .build-deps
 COPY . .
 
 EXPOSE 33000
-CMD ["node", "bin/www"]
+# 키쌍(keys/*.pem)은 이미지에 넣지 않는다. 없으면 기동 시 생성한다.
+# 재시작 후에도 같은 키를 쓰려면 /usr/src/app/keys 를 볼륨으로 마운트한다.
+CMD ["sh", "-c", "[ -f keys/private.pem ] || node keys/initKey.js; exec node bin/www"]
