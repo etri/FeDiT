@@ -1,4 +1,4 @@
-생성: 2026-10-27 13:39
+생성: 2026-12-16 08:52
 종류: 사내 이미지만
 플랫폼: linux/amd64
 
@@ -13,5 +13,5 @@
 172.16.28.217:12000/ndxpro-gatewayserver:v1.1              linux/amd64 sha256:e815a221e910
 172.16.28.217:12000/ndxpro-ngsi-translator:v1.1.1          linux/amd64 sha256:24b18ebc842f
 172.16.28.217:12000/ndxpro-translatorbuilder:v1.1.1        linux/amd64 sha256:a0db08915193
-172.16.28.217:12000/union-twin-be:latest                   linux/amd64 sha256:2a3b832a26da
-172.16.28.217:12000/union-twin-fe:latest                   linux/amd64 sha256:d3071f768986
+172.16.28.217:12000/union-twin-be:latest                   linux/amd64 sha256:986d3f8997a6
+172.16.28.217:12000/union-twin-fe:latest                   linux/amd64 sha256:6c610e44276e
