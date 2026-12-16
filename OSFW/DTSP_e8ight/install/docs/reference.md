@@ -673,8 +673,8 @@ sudo apt update && sudo apt install -y docker.io docker-compose-v2
 sudo usermod -aG docker $USER          # 로그아웃 후 재접속
 
 git config --global core.autocrlf input
-git clone <저장소> ~/DTSP_연합
-cd ~/DTSP_연합/install
+git clone https://github.com/etri/FeDiT.git ~/FeDiT
+cd ~/FeDiT/OSFW/DTSP_e8ight/install
 ```
 
 이후 절차는 리눅스와 동일하다(4장).
