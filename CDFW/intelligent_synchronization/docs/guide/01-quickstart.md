@@ -12,13 +12,17 @@
 ## 1) 설치
 
 ```bash
-git clone --recurse-submodules <이 저장소 URL> DT_SERVER
-cd DT_SERVER
+git clone --recurse-submodules https://github.com/etri/FeDiT.git
+cd FeDiT/CDFW/intelligent_synchronization
 python3 -m venv .venv && . .venv/bin/activate
 python -m pip install -e packages/dt_common -r apps/frontend_api/requirements.txt
 npm ci --prefix apps/frontend_api/web
 npm run build --prefix apps/frontend_api/web
 ```
+
+FeDiT를 이미 복제했다면 다시 복제할 필요 없이 저장소 루트에서
+`cd CDFW/intelligent_synchronization`으로 이동한 뒤 가상환경 생성부터 진행합니다.
+이후 명령은 모두 이 모듈 디렉터리를 기준으로 실행합니다.
 
 `npm run build`는 `apps/frontend_api/app/static/dist/viewer.js`를 생성합니다.
 
