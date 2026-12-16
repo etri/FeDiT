@@ -51,7 +51,7 @@ bash pman-restart.sh # 전체 재시작
 중지는 서버의 모든 Docker 컨테이너를 포함한다. 데이터와 부팅 시 활성화
 설정은 변경하지 않는다. 시작은 Registry와 FeDiT 컨테이너도 직접 복구한다.
 재시작은 중지 성공 후 시작을 실행한다. API·노드 Ready 이후에도 앱 Pod는
-기동 중일 수 있으므로 전체 앱·CPU/GPU 시험은 `bash install.sh test`로 실행한다.
+가동 중일 수 있으므로 전체 앱·CPU/GPU 시험은 `bash install.sh test`로 실행한다.
 
 플랫폼을 제거하려면 설치했던 계정으로 같은 폴더에서 실행한다.
 
