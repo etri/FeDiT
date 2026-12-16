@@ -8,6 +8,8 @@
 ```
 /
 ├── ml_prediction_manager
+├── ml_prediction_manager_v2
+├── ml_prediction_manager_v2_frontend
 ├── ml_prediction_models
 ├── modeling_simulation_engines
 ├── msa_device_api_gateway
