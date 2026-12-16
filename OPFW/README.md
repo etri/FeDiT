@@ -7,8 +7,6 @@
 
 ```
 /
-├── data_repository
-├── ml_knowledge_base
 ├── ml_prediction_manager
 ├── ml_prediction_models
 ├── modeling_simulation_engines
@@ -24,28 +22,12 @@
 
 ## 폴더 설명
 
-### **`data_repository`**
-- **설명**: 데이터 수집기 및 저장소 구현 소스코드와 문서 저장
-- **담당 기관**: 진우소프트이노베이션
-- **하위 폴더**:
-  - `build`: 데이터 빌드와 관련된 파일
-  - `deploy`: 데이터 배포와 관련된 파일
-
-### **`ml_knowledge_base`**
-- **설명**: 머신러닝 관련 지식베이스 소스코드와 문서 저장
-- **담당 기관**: ETRI
-- **하위 폴더**:
-  - `doc`: 지식 자료에 대한 문서화
-  - `release`: 릴리즈된 파일
-  - `src`: 소스 코드
-
 ### **`ml_prediction_manager`**
 - **설명**: 머신러닝 예측 매니저 소스코드와 문서 저장
 - **담당 기관**: ETRI
 - **하위 폴더**:
   - `configs`: 설정 파일
   - `data`: 데이터 관련 파일
-  - `docs`: 문서화 파일
   - `models`: 머신러닝 모델 파일
   - `scripts`: 스크립트 파일
   - `src`: 소스 코드
@@ -82,6 +64,7 @@
 - **담당 기관**: ETRI
 - **하위 폴더**:
   - `dust_prediction/jupyter`: 미세먼지 예측 관련 노트북 파일
+  - `jeju_parking_lot_prediction`: 제주 주차장 예측 모델
   - `parking_space_detection`: 주차 공간 검출 모델
   - `temperature_prediction`: 온도 예측 모델
   - `traffic_prediction`: 교통량 예측 모델
@@ -118,7 +101,8 @@
 - **하위 폴더**:
   - `doc`: 문서화 파일
   - `release`: 릴리즈 파일
-  - `src/DataEventTrackingService`: 이벤트 추적 서비스 소스 코드
+  - `BackEnd/src/DataEventTrackingService`: 이벤트 추적 서비스 소스 코드
+  - `FrontEnd/src/DataEventTrackingDashboard`: 이벤트 추적 대시보드 소스 코드
 
 ### **`ontology_digital_twin_search`**
 - **설명**: 온톨로지 기반 디지털 트윈 검색 기술 소스코드와 문서 저장
@@ -126,7 +110,8 @@
 - **하위 폴더**:
   - `doc`: 문서화 파일
   - `release`: 릴리즈 파일
-  - `src/FederatedSearchRuleGenerator`: 검색 규칙 생성 소스 코드
+  - `BackEnd/src/searchRule`: 검색 규칙 생성 소스 코드
+  - `FrontEnd/src/ontology-converter-frontend`: 온톨로지 변환 프론트엔드 소스 코드
 
 ### **`testbed`**
 - **설명**: 테스트 환경 및 관련 파일 저장
